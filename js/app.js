@@ -3,7 +3,7 @@ import { replaceState, save, state } from './store.js';
 import { leaveReader, readerView } from './reader.js';
 import { leaveReview, reviewView } from './review.js';
 import { wordsView } from './words.js';
-import { COPIES, galleryView, leavePaint, paintView, PASSAGES } from './paint.js';
+import { COPIES, galleryView, homeView, leavePaint, paintView, PASSAGES } from './paint.js';
 import { measure } from './level.js';
 import { zipf } from './dict.js';
 
@@ -50,8 +50,8 @@ function backupView() {
   render(main, html`<section class="band head"><h1 tabindex="-1">Backup and offline</h1><p class="offline">${offline}</p></section>
     <section class="band columns"><div><h2>Keep a copy</h2><p>Your paintings, words and notes live only in this browser. Clearing its data erases them, so save a backup now and then, or use one to move to another device.</p><div class="row"><button class="main" id="download">Download backup</button><button id="copy">Copy backup</button></div></div>
     <div><h2>Restore</h2><p>This replaces what’s here now.</p><label for="file">Backup file</label><input id="file" type="file" accept=".json,application/json"><label for="paste">Or paste a copied backup</label><textarea id="paste" rows="4"></textarea><div class="row"><button id="restore">Restore from pasted text</button></div></div>
-    <div><h2>Use it without internet</h2><p>Open Dogear once while online and wait for “Ready offline”. On a phone or tablet, choose Add to Home Screen from the browser’s share or menu button. On a computer, look for Install in the address bar.</p></div>
-    <div><h2>Credits</h2><p>Definitions come from WordNet, © Princeton University. Word frequencies come from wordfreq by Robyn Speer (CC BY-SA 4.0). Readings are in the public domain in the United States. Type is Gabarito and Literata, under the Open Font License.</p></div></section>`);
+    <div><h2>Use it without internet</h2><p>New AI paintings need a connection. Without one, Dogear uses its simpler built-in painter, and everything you’ve kept still opens. Open Dogear once while online and wait for “Ready offline”. On a phone or tablet, choose Add to Home Screen from the browser’s share or menu button. On a computer, look for Install in the address bar.</p></div>
+    <div><h2>Credits</h2><p>AI paintings are drawn by Claude, from Anthropic. Built-in pictures are Microsoft’s Fluent Emoji (MIT). Definitions come from WordNet, © Princeton University. Word frequencies come from wordfreq by Robyn Speer (CC BY-SA 4.0). Readings are in the public domain in the United States. Type is Gabarito and Literata, under the Open Font License.</p></div></section>`);
   const json = () => JSON.stringify(state);
   $('#download').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([json()], { type: 'application/json' })); a.download = 'dogear-backup.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
   $('#copy').onclick = async () => { try { await navigator.clipboard.writeText(json()); toast('Backup copied'); } catch { $('#paste').value = json(); $('#paste').select(); toast('Copy the selected text yourself'); } };
@@ -68,7 +68,7 @@ function route() {
   const book = h.startsWith('read-') && all().find(r => `read-${r.id}` === h);
   const copy = COPIES.find(c => `copy-${c.id}` === h), passage = PASSAGES.find(p => `watch-${p.id}` === h);
   const views = { library: shelfView, gallery: galleryView, words: wordsView, review: reviewView, add: addView, backup: backupView };
-  if (book) readerView(main, book); else if (views[h]) views[h](main); else paintView(main, { copy, passage });
+  if (book) readerView(main, book); else if (views[h]) views[h](main); else if (copy || passage) paintView(main, { copy, passage }); else homeView(main);
   const tab = book || h === 'add' ? 'library' : h === 'review' ? 'words' : copy || passage ? 'gallery' : views[h] ? h : 'paint';
   $$('.nav nav a').forEach(a => { if (a.hash === `#${tab}`) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   document.title = book ? `${book.title} · Dogear` : 'Dogear';

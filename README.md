@@ -42,3 +42,11 @@ node tools/build_sw.mjs
 - Fonts: Gabarito and Literata, SIL Open Font License
 
 Pictures come from Microsoft's Fluent Emoji (flat), MIT licensed. `tools/build_pictures.py` matches them to about 6,700 nouns through WordNet, writing `data/pictures.json` and `data/nouns.json`.
+
+## AI painting
+
+`api/draw.js` is a Vercel function that asks Claude to draw each scene as an animated SVG. It stays off, and the built-in painter is used, until both of these are set in Vercel under Settings > Environment Variables, followed by a redeploy:
+
+- `ANTHROPIC_API_KEY`: from platform.claude.com. Never put it in this repository. Set a monthly spending limit there too.
+- `DOGEAR_PASSCODE`: a phrase people must type before they can paint.
+- `DOGEAR_DAILY_LIMIT` (optional, default 60): a rough daily cap, counted separately by each running copy of the function.

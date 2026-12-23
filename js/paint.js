@@ -7,6 +7,8 @@ import { loadNouns, nouns, whenDrawn } from './art.js';
 import { actorsReady } from './actors.js';
 import { hear, hush, soundOn, toggleSound } from './sound.js';
 import { define as openWord } from './lookup.js';
+import { aiReady, asUrl } from './ai.js';
+import { easelView, leaveEasel } from './easel.js';
 import { COPIES, PASSAGES } from './challenges.js';
 
 const seen = new Map(), known = new Map();
@@ -23,7 +25,10 @@ const FIRST = 'A dragon ';
 const ENDINGS = ['floats over the city', 'chases a wizard', 'dances on the beach', 'hides under a bridge', 'sleeps in space'];
 const IDEAS = ['Three penguins dance on the moon.', 'A furious chef throws a pizza at a robot.', 'Everyone whispers. A tiny knight trembles beside a giant spider.', 'A whale leaps over a pirate ship at dawn.', 'Underwater, a sleepy octopus plays with a crown.', 'A detective chases a thief through the city in the pouring rain.', 'A rocket exploded. The astronaut is heartbroken.', 'A derelict house. Fog, and one bright window.', 'Three children and a red kite in a gale.', 'Midnight. A lighthouse, a tiny boat and a furious sea.', 'An orchard on a glorious spring morning, and five sheep.', 'The snow had stopped. A deer stood by the leafless tree.', 'A forlorn scarecrow at dusk, and crows.', 'A colossal castle. An uneasy sky.', 'Drizzle on a shabby cottage. A cat waits by the door.'];
 let idea = 0, stop = null;
-export const leavePaint = () => { stop?.(); stop = null; };
+let visit = 0;
+export const leavePaint = () => { visit++; leaveEasel(); stop?.(); stop = null; document.body.classList.remove('painting'); };
+/** The home screen: AI drawing when the site has it switched on, the built-in painter otherwise. */
+export async function homeView(main) { const v = ++visit, ai = await aiReady(); if (v === visit) await (ai ? easelView(main) : paintView(main)); }
 const calm = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 const OFF = { light: ['It should be lighter.', 'It should be darker.'], glow: ['There should be more color low in the sky.', 'There’s too much sunset.'], cloud: ['It needs more cloud.', 'It needs a clearer sky.'], rain: ['It should be raining harder.', 'That’s too much rain.'], storm: ['It should feel more violent.', 'It’s too violent.'], snow: ['More should be falling.', 'Too much snow is falling.'], cover: ['The ground should be whiter.', 'The ground is too white.'], wind: ['There should be more wind.', 'That’s too much wind.'], fog: ['The air should be thicker.', 'The air should be clearer.'], leaf: ['The tree has lost too many leaves.', 'The tree should be barer.'], decay: ['The house should be in worse shape.', 'The house shouldn’t be that run-down.'], fear: ['It should be more frightening.', 'It’s too frightening.'], bloom: ['It needs more flowers.', 'There are too many flowers.'], dry: ['The ground should be drier.', 'The ground is too dry.'], autumn: ['The leaves should be turning.', 'The leaves shouldn’t be turning.'], water: ['There should be water.', 'There shouldn’t be water.'] };
@@ -183,8 +188,8 @@ export async function galleryView(main) {
     ${state.journal.length ? html`<section class="band"><h2>Your writing</h2><div class="journal" id="journal"></div></section>` : ''}`);
   const frame = (canvas, text) => read(text).then(s => { if (canvas.isConnected) picture(canvas, s, 380, 250); });
   const yours = () => {
-    render($('#yours'), html`${state.paintings.length ? state.paintings.map(p => html`<li><button class="pic" data-open="${p.id}" aria-label="Open this painting"><canvas></canvas></button><p>${p.text}</p><div class="row"><small>${niceDate(p.at)}</small><button class="link" data-save="${p.id}">Save as image</button><button class="link" data-del="${p.id}">Take down</button></div></li>`) : html`<li class="none"><p>Paintings you keep will hang here.</p><a class="btn main" href="#paint">Paint one</a></li>`}`);
-    $$('#yours canvas').forEach((c, i) => frame(c, state.paintings[i].text));
+    render($('#yours'), html`${state.paintings.length ? state.paintings.map(p => html`<li><button class="pic" data-open="${p.id}" aria-label="Open this painting">${p.svg ? html`<img src="${asUrl(p.svg)}" alt="">` : html`<canvas></canvas>`}</button><p>${p.text}</p><div class="row"><small>${niceDate(p.at)}</small><button class="link" data-save="${p.id}">Save as image</button><button class="link" data-del="${p.id}">Take down</button></div></li>`) : html`<li class="none"><p>Paintings you keep will hang here.</p><a class="btn main" href="#paint">Paint one</a></li>`}`);
+    const drawn = state.paintings.filter(p => !p.svg); $$('#yours canvas').forEach((c, i) => frame(c, drawn[i].text));
   };
   yours();
   render($('#copies'), html`${COPIES.map(c => html`<li><a class="pic" href="#copy-${c.id}"><canvas></canvas></a><h3>${c.title}</h3>${state.solved[c.id] ? html`<p>${state.solved[c.id]}</p>` : ''}</li>`)}`);
@@ -194,9 +199,9 @@ export async function galleryView(main) {
   $('#yours').onclick = async e => {
     const b = e.target.closest('button'); if (!b) return;
     const i = state.paintings.findIndex(p => p.id === (b.dataset.open ?? b.dataset.del ?? b.dataset.save)), p = state.paintings[i];
-    if (b.dataset.open) { state.drafts.paint = p.text; save(); location.hash = 'paint'; }
+    if (b.dataset.open) { if (p.svg) { state.easel = { text: p.text, svg: p.svg, words: p.words ?? [] }; state.drafts.ai = p.text; } else state.drafts.paint = state.drafts.ai = p.text; save(); location.hash = 'paint'; }
     if (b.dataset.del) { state.paintings.splice(i, 1); save(); yours(); toast('Taken down', 'Undo', () => { state.paintings.splice(i, 0, p); save(); if ($('#yours')) yours(); }); }
-    if (b.dataset.save) { const c = document.createElement('canvas'); await picture(c, await read(p.text), 1200, 800); const a = document.createElement('a'); a.download = 'painting.png'; a.href = c.toDataURL('image/png'); a.click(); }
+    if (b.dataset.save) { const c = document.createElement('canvas'); if (p.svg) { const i = new Image(); i.src = asUrl(p.svg); await i.decode(); c.width = 1800; c.height = 1050; c.getContext('2d').drawImage(i, 0, 0, 1800, 1050); } else await picture(c, await read(p.text), 1200, 800); const a = document.createElement('a'); a.download = 'painting.png'; a.href = c.toDataURL('image/png'); a.click(); }
   };
   const journal = () => { if ($('#journal')) render($('#journal'), html`${state.journal.map(j => html`<article><h3>${j.title}</h3><small>${niceDate(j.at)}</small><p>${j.text}</p><button class="link" data-del="${j.id}">Delete</button></article>`)}`); };
   journal();

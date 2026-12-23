@@ -2,11 +2,14 @@
 import { today, toast, uid } from './util.js';
 
 const KEY = 'dogear-v1';
-const blank = () => ({ v: 1, words: [], notes: {}, reads: {}, journal: [], custom: [], drafts: {}, paintings: [], solved: {}, size: 19 });
+const blank = () => ({ v: 1, words: [], notes: {}, reads: {}, journal: [], custom: [], drafts: {}, paintings: [], solved: {}, easel: { text: '', svg: '', words: [] }, quality: 'detailed', size: 19 });
 const isObj = x => x && typeof x === 'object' && !Array.isArray(x);
 const str = (x, max = 5000) => typeof x === 'string' ? x.slice(0, max) : '';
 const num = (x, d = 0) => Number.isFinite(x) ? x : d;
 const safeId = x => /^[a-z0-9-]{1,40}$/.test(x) ? x : uid();
+
+const svgOf = x => { const s = str(x, 200000); return s.startsWith('<svg') ? s : ''; };
+const wordsOf = x => (Array.isArray(x) ? x : []).filter(w => isObj(w) && str(w.word) && Array.isArray(w.row)).slice(0, 4).map(w => ({ word: str(w.word, 60), base: str(w.base, 60) || str(w.word, 60), means: str(w.means, 200), row: w.row.map(r => str(r, 60)).filter(Boolean).slice(0, 7) }));
 
 /** Rebuild state from untrusted JSON (a backup file, or an older save), dropping anything malformed. */
 export function clean(raw) {
@@ -31,7 +34,9 @@ export function clean(raw) {
     blurb: str(c.blurb, 300), paras: c.paras.map(p => str(p, 20000)).filter(Boolean),
   }));
   for (const [k, v] of Object.entries(isObj(raw.drafts) ? raw.drafts : {})) s.drafts[k] = str(v, 20000);
-  s.paintings = list(raw.paintings).filter(p => str(p.text)).map(p => ({ id: safeId(p.id), text: str(p.text, 2000), at: num(p.at, Date.now()) }));
+  s.paintings = list(raw.paintings).filter(p => str(p.text)).map(p => ({ id: safeId(p.id), text: str(p.text, 2000), at: num(p.at, Date.now()), ...(svgOf(p.svg) ? { svg: svgOf(p.svg), words: wordsOf(p.words) } : {}) }));
+  if (isObj(raw.easel) && svgOf(raw.easel.svg)) s.easel = { text: str(raw.easel.text, 2000), svg: svgOf(raw.easel.svg), words: wordsOf(raw.easel.words) };
+  if (raw.quality === 'quick') s.quality = 'quick';
   for (const [k, v] of Object.entries(isObj(raw.solved) ? raw.solved : {})) if (str(v)) s.solved[k] = str(v, 2000);
   s.size = Math.min(26, Math.max(16, num(raw.size, 19)));
   return s;
