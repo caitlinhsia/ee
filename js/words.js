@@ -17,13 +17,13 @@ export const addStarters = () => { const fresh = STARTERS.filter(s => !findWord(
 
 const view = { q: '', show: 'All', sort: 'new' };
 export function wordsView(main) {
-  render(main, html`<section class="band pink"><div class="split"><div><h1 tabindex="-1">Word bank</h1><p>${state.words.length ? 'Every word you’ve saved, with the sentence you met it in.' : 'Words you save while reading land here.'}</p></div>
+  render(main, html`<section class="band head"><div class="split"><div><h1 tabindex="-1">Word bank</h1><p>${state.words.length ? 'Every word you’ve kept, with the sentence you met it in.' : 'Words you keep while painting or reading land here.'}</p></div>
     <form class="find big" id="add-word"><label for="new-word">Look up any word</label><div class="row"><input id="new-word" autocomplete="off" placeholder="Try “luminous”"><button class="main">Look up</button></div></form></div></section>
     <section class="band" id="bank"></section>`);
   $('#add-word').onsubmit = e => { e.preventDefault(); const w = $('#new-word').value.trim(); if (w) define(w, { from: 'Looked up', rect: $('#new-word').getBoundingClientRect(), onChange: () => wordsView(main) }); };
   const bank = $('#bank');
   if (!state.words.length) {
-    render(bank, html`<div class="empty"><h2>No words yet</h2><p>Open something from the shelf and look up a word you’re not sure of. Or start with eight good ones.</p><div class="row"><a class="btn main" href="#shelf">Go to the shelf</a><button id="starters">Add the starter set</button></div></div>`);
+    render(bank, html`<div class="empty"><h2>No words yet</h2><p>Keep a word you like while painting, or look one up while reading. Or start with eight good ones.</p><div class="row"><a class="btn main" href="#library">Go to the library</a><button id="starters">Add the starter set</button></div></div>`);
     $('#starters').onclick = () => { addStarters(); wordsView(main); };
     return;
   }

@@ -1,14 +1,13 @@
 # Dogear
 
-A reading, vocabulary and writing site for ages 11 to 14. It works offline.
+Write a sentence and watch it become a painting. A vocabulary and writing toy for ages 11 to 14 that works offline.
 
-- **Shelf:** 11 public-domain readings with levels, three questions each and a writing prompt. You can paste in your own text too.
-- **Look up any word:** double-click it (or tap on a phone), choose the meaning that fits and add it to your word bank.
-- **Annotate:** four highlighters and margin notes, or switch to Just read.
-- **Review:** notecards, match-up, missing word and a typed test. Words come back after 1, 3, 7, 14 and 30 days.
-- **Write:** a daily dare using three words from your bank, and a journal.
+- **Paint:** describe a place and the picture follows as you type: weather, light, mood, seasons and about 30 things you can put on the hill. Put the cursor on a word to swap it for a weaker or stronger one and see the difference.
+- **Gallery:** keep your paintings, copy a painting without the obvious words, or watch a passage from a classic paint itself.
+- **Library:** 11 public-domain readings with word look-up, highlighting, questions and writing prompts. You can paste in your own text.
+- **Words:** a word bank with notecards, match-up, missing word and a typed test.
 
-Everything a reader makes is saved in their own browser. There are no accounts and no server.
+Everything you make is saved in your own browser. There are no accounts and no server.
 
 ## Run it
 
@@ -28,6 +27,8 @@ After editing any file, run this so that visitors get the new version offline:
 node tools/build_sw.mjs
 ```
 
+- **What each word paints** is in `js/lexicon.js`. Words that aren't listed are looked up, and the picture follows their definition.
+- **How it is drawn** is in `js/scene.js`; pictures to copy and book passages are in `js/challenges.js`.
 - **Readings** are listed in `tools/build_readings.mjs`, which also works out the reading level and checks quotations in the questions.
 - **Dictionary** files in `data/dict/` come from `tools/build_dict.py`. Slurs and explicit meanings are filtered out.
 

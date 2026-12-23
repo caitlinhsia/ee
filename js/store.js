@@ -2,7 +2,7 @@
 import { today, toast, uid } from './util.js';
 
 const KEY = 'dogear-v1';
-const blank = () => ({ v: 1, words: [], notes: {}, reads: {}, journal: [], custom: [], drafts: {}, daily: null, points: 0, size: 19 });
+const blank = () => ({ v: 1, words: [], notes: {}, reads: {}, journal: [], custom: [], drafts: {}, paintings: [], solved: {}, size: 19 });
 const isObj = x => x && typeof x === 'object' && !Array.isArray(x);
 const str = (x, max = 5000) => typeof x === 'string' ? x.slice(0, max) : '';
 const num = (x, d = 0) => Number.isFinite(x) ? x : d;
@@ -31,8 +31,8 @@ export function clean(raw) {
     blurb: str(c.blurb, 300), paras: c.paras.map(p => str(p, 20000)).filter(Boolean),
   }));
   for (const [k, v] of Object.entries(isObj(raw.drafts) ? raw.drafts : {})) s.drafts[k] = str(v, 20000);
-  if (isObj(raw.daily) && Array.isArray(raw.daily.words)) s.daily = { day: num(raw.daily.day), done: !!raw.daily.done, words: list(raw.daily.words).map(w => ({ word: str(w.word, 60), def: str(w.def, 600) })) };
-  s.points = Math.max(0, num(raw.points));
+  s.paintings = list(raw.paintings).filter(p => str(p.text)).map(p => ({ id: safeId(p.id), text: str(p.text, 2000), at: num(p.at, Date.now()) }));
+  for (const [k, v] of Object.entries(isObj(raw.solved) ? raw.solved : {})) if (str(v)) s.solved[k] = str(v, 2000);
   s.size = Math.min(26, Math.max(16, num(raw.size, 19)));
   return s;
 }
@@ -49,20 +49,6 @@ export function save() {
 }
 export const replaceState = raw => { state = clean(raw); save(); };
 
-// ---- points and ranks
-const RANKS = [[0, 'Page turner'], [60, 'Note taker'], [150, 'Bookworm'], [300, 'Wordsmith'], [600, 'Storyteller'], [1000, 'Librarian']];
-export function rank(points = state.points) {
-  const i = RANKS.findLastIndex(r => points >= r[0]);
-  const next = RANKS[i + 1];
-  return { name: RANKS[i][1], next: next?.[1], left: next ? next[0] - points : 0, share: next ? (points - RANKS[i][0]) / (next[0] - RANKS[i][0]) : 1 };
-}
-export function award(n) {
-  const before = rank().name;
-  state.points += n; save();
-  dispatchEvent(new Event('points'));
-  if (rank().name !== before) toast(`New rank: ${rank().name}`);
-}
-
 // ---- word bank, with spaced review: each correct answer pushes a word further out
 const GAPS = [0, 1, 3, 7, 14, 30];
 export const status = w => w.box === 0 ? 'New' : w.box < 4 ? 'Learning' : 'Mastered';
@@ -70,7 +56,7 @@ export const isDue = w => w.due <= today();
 export const findWord = word => state.words.find(w => w.word === word);
 export function addWord({ word, form, pos, def, sentence = '', from = '' }) {
   const w = { id: uid(), word, form: form || word, pos, def, sentence, from, box: 0, due: today(), added: Date.now(), mastered: false };
-  state.words.unshift(w); award(1);
+  state.words.unshift(w); save();
   return w;
 }
 export function removeWord(id) {
@@ -83,7 +69,6 @@ export function grade(w, right) {
   if (!right) { w.box = Math.max(0, w.box - 1); w.due = today(); save(); return; }
   if (!isDue(w)) { save(); return; }  // practising early is fine, but does not count as remembering
   w.box = Math.min(5, w.box + 1); w.due = today() + GAPS[w.box];
-  let pts = 2;
-  if (w.box >= 4 && !w.mastered) { w.mastered = true; pts += 10; }
-  award(pts);
+  if (w.box >= 4) w.mastered = true;
+  save();
 }

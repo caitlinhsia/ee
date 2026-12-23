@@ -24,11 +24,11 @@ export function reviewView(main) {
   const due = state.words.filter(isDue);
   const scope = due.length ? chosen : 'all';
   const words = scope === 'due' ? due : state.words;
-  render(main, html`<section class="band pink"><h1 tabindex="-1">Review</h1>
+  render(main, html`<section class="band head"><h1 tabindex="-1">Review</h1>
     <p>${!state.words.length ? 'You need a few words in your bank first.' : due.length ? `${plural(due.length, 'word is', 'words are')} ready to review today. Words you miss come back sooner; words you know wait longer.` : 'Nothing is due today. You can still practice any word you like.'}</p>
     ${state.words.length ? html`<div class="switch" role="group" aria-label="Which words"><button data-scope="due" aria-pressed="${scope === 'due'}" ${due.length ? '' : 'disabled'}>Due today (${due.length})</button><button data-scope="all" aria-pressed="${scope === 'all'}">All words (${state.words.length})</button></div>` : ''}</section>
     <section class="band">${state.words.length ? html`<div class="modes">${Object.entries(MODES).map(([k, [name, what]]) => html`<button data-play="${k}" class="mode ${k}"><span class="art" aria-hidden="true">${ART[k]}</span><b>${name}</b><span>${what}</span></button>`)}</div>`
-      : html`<div class="empty"><h2>Your bank is empty</h2><p>Save words as you read, or begin with the starter set.</p><div class="row"><a class="btn main" href="#shelf">Go to the shelf</a><button id="starters">Add the starter set</button></div></div>`}</section>`);
+      : html`<div class="empty"><h2>Your bank is empty</h2><p>Save words as you read, or begin with the starter set.</p><div class="row"><a class="btn main" href="#library">Go to the library</a><button id="starters">Add the starter set</button></div></div>`}</section>`);
   if ($('#starters')) $('#starters').onclick = () => { addStarters(); reviewView(main); };
   $$('[data-scope]').forEach(b => { b.onclick = () => { chosen = b.dataset.scope; reviewView(main); $(`[data-scope=${chosen}]`).focus(); }; });
   $$('[data-play]').forEach(b => { b.onclick = () => play(main, b.dataset.play, words); });
@@ -121,7 +121,7 @@ function play(main, mode, words) {
   function finish() {
     leaveReview();
     const list = [...missed];
-    render(main, html`<section class="band pink"><h1 tabindex="-1">${right.size} of ${total} first try</h1><p>${list.length ? 'The ones you missed will come up again soon.' : 'Every one of them. They’ll come back in a few days to check they stuck.'}</p><div class="row"><button class="main" id="again">Another round</button><a class="btn" href="#shelf">Back to reading</a></div></section>
+    render(main, html`<section class="band head"><h1 tabindex="-1">${right.size} of ${total} first try</h1><p>${list.length ? 'The ones you missed will come up again soon.' : 'Every one of them. They’ll come back in a few days to check they stuck.'}</p><div class="row"><button class="main" id="again">Another round</button><a class="btn" href="#paint">Back to painting</a></div></section>
       <section class="band"><ul class="words short">${[...list, ...right].map(w => html`<li><div><h2>${w.word}</h2><span class="chip ${status(w).toLowerCase()}">${status(w)}</span></div><p>${w.def}</p><p>${missed.has(w) ? 'Missed' : 'Knew it'}</p></li>`)}</ul></section>`);
     $('#again').onclick = () => reviewView(main); $('h1').focus();
   }

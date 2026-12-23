@@ -1,5 +1,5 @@
 import { $, $$, html, render, toast, uid } from './util.js';
-import { award, save, state } from './store.js';
+import { save, state } from './store.js';
 import { define, editNote, TAGS } from './lookup.js';
 import { norm } from './dict.js';
 
@@ -24,12 +24,12 @@ export function readerView(main, r) {
 
   render(main, html`<article class="reader" style="--size:${state.size}px">
     <div class="tools" role="toolbar" aria-label="Reading tools">
-      <a class="btn" href="#shelf">Back to shelf</a>
+      <a class="btn" href="#library">Back to library</a>
       <div class="switch" role="group" aria-label="Reading mode"><button data-mode="read" aria-pressed="true">Just read</button><button data-mode="mark" aria-pressed="false">Annotate</button></div>
       <div class="sizes"><button data-size="-1" aria-label="Smaller text">A−</button><button data-size="1" aria-label="Larger text">A+</button></div>
       <form class="find"><label class="sr" for="find-word">Look up a word</label><input id="find-word" placeholder="Look up a word" autocomplete="off"></form>
     </div>
-    <header class="${r.color}"><h1 tabindex="-1">${r.title}</h1><p>${[r.author, r.year].filter(Boolean).join(', ')}</p>${r.intro ? html`<p class="intro">${r.intro}</p>` : ''}</header>
+    <header><h1 tabindex="-1">${r.title}</h1><p>${[r.author, r.year].filter(Boolean).join(', ')}</p>${r.intro ? html`<p class="intro">${r.intro}</p>` : ''}</header>
     <div class="page">
       <div class="text"><p class="hint" id="hint"></p><div id="text" class="${r.kind === 'Poem' ? 'verse' : ''}"></div></div>
       <aside id="margin" hidden></aside>
@@ -159,8 +159,8 @@ export function readerView(main, r) {
   function drawAfter() {
     const el = $('#after'), key = `read-${r.id}`;
     if (!log.done) {
-      render(el, html`<div class="finish"><h2>Reached the end?</h2><p>${r.questions ? 'Finish it to put a ribbon in this book. Three questions follow, if you want them.' : 'Finish it to put a ribbon in this book.'}</p><button class="main" id="done">I finished it</button></div>`);
-      $('#done').onclick = () => { log.done = Date.now(); log.at = 0; award(20); drawAfter(); $('h2', el).focus(); };
+      render(el, html`<div class="finish"><h2>Reached the end?</h2><p>${r.questions ? 'Three questions follow, if you want them.' : 'Mark it finished, then write back if you like.'}</p><button class="main" id="done">I finished it</button></div>`);
+      $('#done').onclick = () => { log.done = Date.now(); log.at = 0; save(); drawAfter(); $('h2', el).focus(); };
       return;
     }
     const answers = [];
@@ -172,7 +172,7 @@ export function readerView(main, r) {
     $('#keep').onclick = () => {
       const text = $('#respond').value.trim(); if (!text) { toast('Write a line or two first'); return; }
       state.journal.unshift({ id: uid(), title: `On “${r.title}”`, text, at: Date.now() });
-      delete state.drafts[key]; $('#respond').value = ''; award(10); toast('Saved to your journal', 'See it', () => { location.hash = 'write'; });
+      delete state.drafts[key]; $('#respond').value = ''; save(); toast('Saved to your journal', 'See it', () => { location.hash = 'gallery'; });
     };
     el.onclick = e => {
       const b = e.target.closest('[data-a]'); if (!b) return;
@@ -184,7 +184,6 @@ export function readerView(main, r) {
       $('.why', f).textContent = `${answers[i] ? 'Yes.' : 'Not quite.'} ${q.why}`;
       if (answers.filter(a => a !== undefined).length === r.questions.length) {
         const s = answers.filter(Boolean).length;
-        if (log.score === null) award(s * 5);
         log.score = Math.max(s, log.score ?? 0); save();
         toast(`${s} of ${r.questions.length} right`);
       }
