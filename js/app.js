@@ -60,15 +60,16 @@ function backupView() {
   $('#restore').onclick = () => restore($('#paste').value);
 }
 
+if (location.search) history.replaceState(null, '', location.pathname + location.hash);
 let first = true;
 function route() {
   leaveReader(); leaveReview(); leavePaint(); $('#toast').hidden = true;
   const h = location.hash.slice(1) || 'paint';
   const book = h.startsWith('read-') && all().find(r => `read-${r.id}` === h);
   const copy = COPIES.find(c => `copy-${c.id}` === h), passage = PASSAGES.find(p => `watch-${p.id}` === h);
-  const views = { library: shelfView, shelf: shelfView, gallery: galleryView, words: wordsView, review: reviewView, add: addView, backup: backupView };
+  const views = { library: shelfView, gallery: galleryView, words: wordsView, review: reviewView, add: addView, backup: backupView };
   if (book) readerView(main, book); else if (views[h]) views[h](main); else paintView(main, { copy, passage });
-  const tab = book || h === 'add' || h === 'shelf' ? 'library' : h === 'review' ? 'words' : copy || passage ? 'gallery' : views[h] ? h : 'paint';
+  const tab = book || h === 'add' ? 'library' : h === 'review' ? 'words' : copy || passage ? 'gallery' : views[h] ? h : 'paint';
   $$('.nav nav a').forEach(a => { if (a.hash === `#${tab}`) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   document.title = book ? `${book.title} · Dogear` : 'Dogear';
   scrollTo(0, 0);
@@ -88,9 +89,7 @@ try {
 if ('serviceWorker' in navigator) try {
   const reg = await navigator.serviceWorker.register('sw.js');
   navigator.storage?.persist?.();
-  const offer = w => { if (navigator.serviceWorker.controller) toast('A new version is ready', 'Refresh', () => { navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), { once: true }); w.postMessage('go'); }); };
-  if (reg.waiting) offer(reg.waiting);
-  reg.addEventListener('updatefound', () => { const w = reg.installing; w.addEventListener('statechange', () => { if (w.state === 'installed') offer(w); if (w.state === 'redundant' && !reg.active) setOffline('Couldn’t save for offline. Reload to try again'); }); });
+  reg.addEventListener('updatefound', () => { const w = reg.installing; w.addEventListener('statechange', () => { if (w.state === 'redundant' && !reg.active) setOffline('Couldn’t save for offline. Reload to try again'); }); });
   navigator.serviceWorker.ready.then(() => setOffline('Ready offline'));
 } catch { setOffline('Offline use needs the installed site'); }
 else setOffline(offline);
