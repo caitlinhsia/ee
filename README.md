@@ -19,6 +19,8 @@ python3 -m http.server 8000
 
 To host it, serve this folder as is. On Vercel, choose the "Other" framework preset with no build command.
 
+The live site is https://d0g3ar.vercel.app and is published by pushing to `main`.
+
 ## Changing things
 
 After editing any file, run this so that visitors get the new version offline:
