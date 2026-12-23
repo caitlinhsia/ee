@@ -1,0 +1,774 @@
+{
+"the": [
+"det",
+"used to point to a particular person or thing"
+],
+"a": [
+"det",
+"one; any"
+],
+"an": [
+"det",
+"one; any (used before a vowel sound)"
+],
+"and": [
+"conj",
+"also; in addition to"
+],
+"but": [
+"conj",
+"however; except"
+],
+"or": [
+"conj",
+"used to join choices"
+],
+"nor": [
+"conj",
+"and not; not either"
+],
+"if": [
+"conj",
+"on the condition that; supposing that"
+],
+"because": [
+"conj",
+"for the reason that"
+],
+"although": [
+"conj",
+"even though; in spite of the fact that"
+],
+"though": [
+"conj",
+"in spite of the fact that; however"
+],
+"unless": [
+"conj",
+"except if; if not"
+],
+"until": [
+"conj",
+"up to the time that"
+],
+"till": [
+"conj",
+"until; up to the time that"
+],
+"while": [
+"conj",
+"during the time that; although"
+],
+"whilst": [
+"conj",
+"while (an older or British form)"
+],
+"since": [
+"conj",
+"from a past time until now; because"
+],
+"whether": [
+"conj",
+"used to introduce two possibilities"
+],
+"lest": [
+"conj",
+"for fear that; to avoid the chance that"
+],
+"than": [
+"conj",
+"used when comparing two things"
+],
+"of": [
+"prep",
+"belonging to; made from; about"
+],
+"to": [
+"prep",
+"in the direction of; towards"
+],
+"in": [
+"prep",
+"inside; during"
+],
+"into": [
+"prep",
+"to the inside of"
+],
+"on": [
+"prep",
+"touching the top or surface of"
+],
+"upon": [
+"prep",
+"on (more formal)"
+],
+"at": [
+"prep",
+"used to show an exact place or time"
+],
+"by": [
+"prep",
+"near; through the action of; not later than"
+],
+"for": [
+"prep",
+"intended to belong to or help; because of"
+],
+"from": [
+"prep",
+"starting at; out of"
+],
+"with": [
+"prep",
+"together; having; using"
+],
+"without": [
+"prep",
+"not having; lacking"
+],
+"within": [
+"prep",
+"inside; not beyond"
+],
+"between": [
+"prep",
+"in the space separating two things"
+],
+"among": [
+"prep",
+"in the middle of; surrounded by"
+],
+"amongst": [
+"prep",
+"among; surrounded by"
+],
+"against": [
+"prep",
+"touching; in opposition to"
+],
+"about": [
+"prep",
+"on the subject of; approximately"
+],
+"through": [
+"prep",
+"in one side and out the other"
+],
+"throughout": [
+"prep",
+"in every part of; during all of"
+],
+"toward": [
+"prep",
+"in the direction of"
+],
+"towards": [
+"prep",
+"in the direction of"
+],
+"beneath": [
+"prep",
+"under; below"
+],
+"beside": [
+"prep",
+"next to"
+],
+"behind": [
+"prep",
+"at the back of"
+],
+"beyond": [
+"prep",
+"on the far side of; past"
+],
+"during": [
+"prep",
+"for the length of; at some point in"
+],
+"despite": [
+"prep",
+"in spite of; not prevented by"
+],
+"except": [
+"prep",
+"not including"
+],
+"amid": [
+"prep",
+"in the middle of; surrounded by"
+],
+"after": [
+"prep",
+"later than; following"
+],
+"before": [
+"prep",
+"earlier than; in front of"
+],
+"over": [
+"prep",
+"above; across; more than"
+],
+"under": [
+"prep",
+"below; less than"
+],
+"i": [
+"pron",
+"the person speaking or writing"
+],
+"me": [
+"pron",
+"the person speaking or writing"
+],
+"my": [
+"pron",
+"belonging to me"
+],
+"mine": [
+"pron",
+"the one belonging to me"
+],
+"myself": [
+"pron",
+"me, and no one else"
+],
+"we": [
+"pron",
+"the speaker and at least one other person"
+],
+"us": [
+"pron",
+"the speaker and at least one other person"
+],
+"our": [
+"pron",
+"belonging to us"
+],
+"ours": [
+"pron",
+"the one belonging to us"
+],
+"ourselves": [
+"pron",
+"us, and no one else"
+],
+"you": [
+"pron",
+"the person being spoken to"
+],
+"your": [
+"pron",
+"belonging to you"
+],
+"yours": [
+"pron",
+"the one belonging to you"
+],
+"yourself": [
+"pron",
+"you, and no one else"
+],
+"he": [
+"pron",
+"the male person or animal already mentioned"
+],
+"him": [
+"pron",
+"the male person or animal already mentioned"
+],
+"his": [
+"pron",
+"belonging to him"
+],
+"himself": [
+"pron",
+"him, and no one else"
+],
+"she": [
+"pron",
+"the female person or animal already mentioned"
+],
+"her": [
+"pron",
+"the female already mentioned; belonging to her"
+],
+"hers": [
+"pron",
+"the one belonging to her"
+],
+"herself": [
+"pron",
+"her, and no one else"
+],
+"it": [
+"pron",
+"the thing already mentioned"
+],
+"its": [
+"pron",
+"belonging to it"
+],
+"itself": [
+"pron",
+"it, and no other thing"
+],
+"they": [
+"pron",
+"the people or things already mentioned; one person whose gender is not stated"
+],
+"them": [
+"pron",
+"the people or things already mentioned"
+],
+"their": [
+"pron",
+"belonging to them"
+],
+"theirs": [
+"pron",
+"the one belonging to them"
+],
+"themselves": [
+"pron",
+"them, and no one else"
+],
+"who": [
+"pron",
+"which person; the person that"
+],
+"whom": [
+"pron",
+"which person (used as an object)"
+],
+"whose": [
+"pron",
+"belonging to which person"
+],
+"which": [
+"pron",
+"what one; the one that"
+],
+"what": [
+"pron",
+"asks for information about a thing"
+],
+"whatever": [
+"pron",
+"anything that; no matter what"
+],
+"whoever": [
+"pron",
+"any person who"
+],
+"that": [
+"pron",
+"the one over there or already mentioned"
+],
+"this": [
+"pron",
+"the one here or just mentioned"
+],
+"these": [
+"pron",
+"the ones here or just mentioned"
+],
+"those": [
+"pron",
+"the ones over there or already mentioned"
+],
+"everything": [
+"pron",
+"all things"
+],
+"everybody": [
+"pron",
+"every person"
+],
+"everyone": [
+"pron",
+"every person"
+],
+"something": [
+"pron",
+"a thing that is not named"
+],
+"somebody": [
+"pron",
+"a person who is not named"
+],
+"someone": [
+"pron",
+"a person who is not named"
+],
+"anything": [
+"pron",
+"any thing at all"
+],
+"anybody": [
+"pron",
+"any person at all"
+],
+"anyone": [
+"pron",
+"any person at all"
+],
+"nobody": [
+"pron",
+"not one person"
+],
+"nothing": [
+"pron",
+"not one thing"
+],
+"thou": [
+"pron",
+"you (old-fashioned, for one person)"
+],
+"thee": [
+"pron",
+"you (old-fashioned, used as an object)"
+],
+"thy": [
+"pron",
+"your (old-fashioned)"
+],
+"thine": [
+"pron",
+"yours; your (old-fashioned)"
+],
+"ye": [
+"pron",
+"you (old-fashioned, for several people)"
+],
+"every": [
+"det",
+"each one, with none left out"
+],
+"each": [
+"det",
+"every one, thought of separately"
+],
+"any": [
+"det",
+"one or some, no matter which"
+],
+"some": [
+"det",
+"an amount or number that is not exact"
+],
+"both": [
+"det",
+"the two together"
+],
+"either": [
+"det",
+"one or the other of two"
+],
+"neither": [
+"det",
+"not one and not the other"
+],
+"other": [
+"det",
+"different from the one already mentioned"
+],
+"another": [
+"det",
+"one more; a different one"
+],
+"such": [
+"det",
+"of that kind; so great"
+],
+"many": [
+"det",
+"a large number of"
+],
+"much": [
+"det",
+"a large amount of"
+],
+"no": [
+"det",
+"not any; the opposite of yes"
+],
+"be": [
+"v",
+"to exist; to have a certain quality"
+],
+"is": [
+"aux",
+"a form of \"be\", used with he, she or it"
+],
+"am": [
+"aux",
+"a form of \"be\", used with I"
+],
+"are": [
+"aux",
+"a form of \"be\", used with you, we or they"
+],
+"was": [
+"aux",
+"the past form of \"is\" and \"am\""
+],
+"were": [
+"aux",
+"the past form of \"are\""
+],
+"been": [
+"aux",
+"a past form of \"be\""
+],
+"being": [
+"aux",
+"a form of \"be\""
+],
+"have": [
+"v",
+"to own or hold; also used to form past tenses"
+],
+"has": [
+"aux",
+"a form of \"have\", used with he, she or it"
+],
+"had": [
+"aux",
+"the past form of \"have\""
+],
+"do": [
+"v",
+"to perform an action"
+],
+"does": [
+"aux",
+"a form of \"do\", used with he, she or it"
+],
+"did": [
+"aux",
+"the past form of \"do\""
+],
+"shall": [
+"aux",
+"will; used about the future or for something required"
+],
+"will": [
+"v",
+"used to talk about the future"
+],
+"would": [
+"aux",
+"used for something imagined, or a past \"will\""
+],
+"should": [
+"aux",
+"ought to; used for advice or duty"
+],
+"could": [
+"aux",
+"was able to; might be able to"
+],
+"can": [
+"v",
+"to be able to"
+],
+"may": [
+"v",
+"to be allowed to; to be possible"
+],
+"might": [
+"v",
+"used for something that is possible"
+],
+"must": [
+"v",
+"to have to; used for something necessary"
+],
+"ought": [
+"aux",
+"should; used for what is right or likely"
+],
+"cannot": [
+"aux",
+"is not able to"
+],
+"when": [
+"adv",
+"at what time; at the time that"
+],
+"where": [
+"adv",
+"in what place; in the place that"
+],
+"wherever": [
+"adv",
+"in any place that"
+],
+"whence": [
+"adv",
+"from what place (old-fashioned)"
+],
+"whither": [
+"adv",
+"to what place (old-fashioned)"
+],
+"thither": [
+"adv",
+"to that place (old-fashioned)"
+],
+"hither": [
+"adv",
+"to this place (old-fashioned)"
+],
+"why": [
+"adv",
+"for what reason"
+],
+"how": [
+"adv",
+"in what way"
+],
+"however": [
+"adv",
+"but; in whatever way"
+],
+"as": [
+"adv",
+"to the same degree; in the way that"
+],
+"oh": [
+"interj",
+"shows surprise, pleasure or pain"
+],
+"alas": [
+"interj",
+"shows sadness or pity"
+],
+"ah": [
+"interj",
+"shows understanding or surprise"
+],
+"else": [
+"adv",
+"other; different; if not"
+],
+"per": [
+"prep",
+"for each"
+],
+"fro": [
+"adv",
+"back; away (in “to and fro,” meaning back and forth)"
+],
+"ere": [
+"prep",
+"before (old-fashioned)"
+],
+"whenever": [
+"conj",
+"at any time that; every time that"
+],
+"humph": [
+"interj",
+"a grunt that shows annoyance or doubt"
+],
+"scruciating": [
+"a",
+"short for “excruciating”: extremely bad or painful"
+],
+"scruciatingly": [
+"adv",
+"short for “excruciatingly”: extremely"
+],
+"lolloping": [
+"a",
+"moving or hanging in a loose, bouncing way"
+],
+"punchayet": [
+"n",
+"a village council in India"
+],
+"commissionaire": [
+"n",
+"a uniformed doorman or messenger (British)"
+],
+"billycock": [
+"n",
+"an old name for a round, hard felt hat"
+],
+"jollification": [
+"n",
+"a merry party"
+],
+"tallish": [
+"a",
+"fairly tall"
+],
+"discoloured": [
+"a",
+"stained or changed in color (British spelling)"
+],
+"retrogression": [
+"n",
+"a return to a worse or earlier state"
+],
+"unbend": [
+"v",
+"to straighten"
+],
+"hoosh": [
+"n",
+"a thick stew eaten by Antarctic explorers"
+],
+"lamblike": [
+"a",
+"gentle and mild, like a lamb"
+],
+"mendicancy": [
+"n",
+"begging as a way of living"
+],
+"appertaining": [
+"a",
+"belonging to; connected with"
+],
+"thereunto": [
+"adv",
+"to that thing (old-fashioned)"
+],
+"airshaft": [
+"n",
+"an open space that lets air into the middle of a building"
+],
+"yer": [
+"det",
+"“your,” spelled the way someone says it"
+],
+"meretricious": [
+"a",
+"flashy and attractive, but with no real value"
+],
+"causeless": [
+"a",
+"having no reason"
+],
+"unperceived": [
+"a",
+"not noticed"
+],
+"scantlings": [
+"n",
+"small beams of wood used in building"
+],
+"suavity": [
+"n",
+"smooth, confident politeness"
+],
+"gesticulations": [
+"n",
+"dramatic movements of the hands and arms"
+]
+}
