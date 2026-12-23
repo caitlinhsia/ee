@@ -1,5 +1,7 @@
 // The painting: a hill, a sky and whatever has been written onto it, drawn on a canvas.
 import { BASE } from './lexicon.js';
+import { actorsReady, direct, drawActors } from './actors.js';
+import { backdrop, DARK, groundOf, INDOOR } from './places.js';
 
 const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * Math.min(1, Math.max(0, t)));
@@ -23,9 +25,12 @@ const TREE = (() => {  // one fixed skeleton, reused for every tree
   return grow(0);
 })();
 
-export const still = scene => ({ p: { ...BASE, ...scene.p }, on: Object.fromEntries(Object.entries(scene.things).map(([k, n]) => [k, { n, a: 1, size: scene.sizes[k] ?? 1 }])), tints: Object.fromEntries(Object.entries(scene.tints).map(([k, v]) => [k, hex(v)])) });
+export const still = scene => ({ still: scene, cast: new Map(), place: scene.place ?? 'hill', veil: 0, p: { ...BASE, ...scene.p }, on: Object.fromEntries(Object.entries(scene.things).map(([k, n]) => [k, { n, a: 1, size: scene.sizes[k] ?? 1 }])), tints: Object.fromEntries(Object.entries(scene.tints).map(([k, v]) => [k, hex(v)])) });
 /** Move the painting `cur` a little way towards `scene`. */
 export function ease(cur, scene, k) {
+  cur.scene = scene;
+  const to = scene.place ?? 'hill'; if (cur.place !== to) { cur.veil += k * 2.6; if (cur.veil >= 1) { cur.veil = 1; cur.place = to; cur.cast.clear(); } } else cur.veil = Math.max(0, cur.veil - k * 1.6);
+  cur.step = k;
   for (const n of Object.keys(BASE)) cur.p[n] += ((n === 'lamp' && scene.p.lamp < 0 ? autoLamp(scene.p) : scene.p[n]) - (n === 'lamp' && cur.p.lamp < 0 ? 0 : cur.p[n])) * k + (n === 'lamp' && cur.p.lamp < 0 ? -cur.p.lamp : 0);
   for (const [n, c] of Object.entries(scene.things)) { const o = cur.on[n] ??= { n: c, a: 0, size: scene.sizes[n] ?? 1 }; o.n = c; }
   for (const [n, o] of Object.entries(cur.on)) { const there = n in scene.things; o.a += ((there ? 1 : 0) - o.a) * k; o.size += ((there ? scene.sizes[n] ?? 1 : o.size) - o.size) * k; if (!there && o.a < .02) delete cur.on[n]; }
@@ -35,7 +40,7 @@ export function ease(cur, scene, k) {
 const autoLamp = p => p.light < .45 && p.decay < .5 ? 1 : 0;
 
 export function draw(g, W, H, s, time) {
-  const { p, on, tints } = s, lamp = p.lamp < 0 ? autoLamp(p) : p.lamp;
+  const { on, tints, place } = s, inside = INDOOR.has(place), p = inside ? { ...s.p, rain: 0, snow: 0, fog: 0, storm: 0, bloom: 0 } : s.p, lamp = p.lamp < 0 ? autoLamp(p) : p.lamp;
   const L = clamp(p.light, 0, 1), day = clamp((L - .12) / .6), glow = p.glow * (1 - p.cloud * .55), w = p.wind;
   const S = Math.min(H, W * .95), t = time / 1000;
   const sway = (k = 0) => (Math.sin(t * (1 + w * 2.6) + k) * .5 + Math.sin(t * 2.7 * (1 + w) + k * 2.1) * .25 + w * .8) * w;
@@ -68,22 +73,27 @@ export function draw(g, W, H, s, time) {
     for (const [dx, dy, k] of [[-.55, .1, .62], [0, 0, 1], [.55, .08, .72]]) { const q = g.createRadialGradient(X + dx * R, y * H + dy * R, 0, X + dx * R, y * H + dy * R, R * k); q.addColorStop(0, css(cc, v * .5)); q.addColorStop(.55, css(cc, v * .3)); q.addColorStop(1, css(cc, 0)); g.fillStyle = q; g.save(); g.translate(0, (y * H + dy * R) * .5); g.scale(1, .5); g.fillRect(X + (dx - k) * R, y * H + dy * R - k * R, 2 * k * R, 2 * k * R); g.restore(); }
   }
   if (p.storm > .4 && time) { const beat = (t % 9) / 9, f = beat < .06 ? Math.sin(beat / .06 * Math.PI) : 0; if (f) { g.fillStyle = `rgba(226,230,240,${f * .22 * p.storm})`; g.fillRect(0, 0, W, H); } }  // slow and soft, never a strobe
+  const away = place !== 'hill';
   // ---- far land
   const air = mix(low, top, .25), ground = (() => { let c = mix(C.grass, C.lush, p.grow); c = mix(c, C.autumn, p.autumn * .75); c = mix(c, C.dry, p.dry * .85); c = mix(c, [128, 124, 104], (1 - p.grow) * (1 - p.joy) * .5); return mix(c, C.snow, clamp(p.cover * 1.1)); })();
   const land = (f, c) => { g.fillStyle = css(c); g.beginPath(); g.moveTo(0, H); for (let i = 0; i <= 60; i++) g.lineTo(i / 60 * W, f(i / 60)); g.lineTo(W, H); g.fill(); };
-  if (on.mountain) { const m = on.mountain; for (const [x, k, d] of [[.72, 1, .55], [.5, .72, .68], [.92, .8, .62]].slice(0, m.n === 1 ? 1 : 3)) { const X = x * W, B = H * .72, h = S * .42 * k * m.size * m.a, ww = h * .95, c = mix(shade([112, 116, 126]), air, d); g.fillStyle = css(c); g.beginPath(); g.moveTo(X - ww, B); g.lineTo(X - ww * .3, B - h * .62); g.lineTo(X, B - h); g.lineTo(X + ww * .35, B - h * .55); g.lineTo(X + ww, B); g.fill(); g.fillStyle = css(mix(shade(C.snow), air, d * .5)); g.beginPath(); g.moveTo(X, B - h); g.lineTo(X + ww * .16, B - h * .8); g.lineTo(X + ww * .06, B - h * .74); g.lineTo(X - ww * .03, B - h * .8); g.lineTo(X - ww * .12, B - h * .74); g.lineTo(X - ww * .13, B - h * .82); g.fill(); } }
-  land(x => H * (.62 - .035 * Math.sin(x * 7 + 1) - .02 * Math.sin(x * 13)), mix(shade(ground), air, .72 + p.fog * .2));
+  if (on.mountain && !inside) { const m = on.mountain; for (const [x, k, d] of [[.72, 1, .55], [.5, .72, .68], [.92, .8, .62]].slice(0, m.n === 1 ? 1 : 3)) { const X = x * W, B = H * .72, h = S * .42 * k * m.size * m.a, ww = h * .95, c = mix(shade([112, 116, 126]), air, d); g.fillStyle = css(c); g.beginPath(); g.moveTo(X - ww, B); g.lineTo(X - ww * .3, B - h * .62); g.lineTo(X, B - h); g.lineTo(X + ww * .35, B - h * .55); g.lineTo(X + ww, B); g.fill(); g.fillStyle = css(mix(shade(C.snow), air, d * .5)); g.beginPath(); g.moveTo(X, B - h); g.lineTo(X + ww * .16, B - h * .8); g.lineTo(X + ww * .06, B - h * .74); g.lineTo(X - ww * .03, B - h * .8); g.lineTo(X - ww * .12, B - h * .74); g.lineTo(X - ww * .13, B - h * .82); g.fill(); } }
+  if (!away) { land(x => H * (.62 - .035 * Math.sin(x * 7 + 1) - .02 * Math.sin(x * 13)), mix(shade(ground), air, .72 + p.fog * .2));
   land(x => H * (.68 - .04 * Math.sin(x * 5 + 3.4) - .012 * Math.sin(x * 17)), mix(shade(ground), air, .48 + p.fog * .34));
-  if (p.water > .02) {
+  }
+  if (p.water > .02 && !away) {
     const y = H * (.75 - p.water * .035), q = g.createLinearGradient(0, y, 0, H); q.addColorStop(0, css(mix(low, C.water, .35), p.water)); q.addColorStop(1, css(shade(C.water), p.water)); g.fillStyle = q; g.fillRect(0, y, W, H - y);
     g.lineWidth = Math.max(1, S * .0025); for (let i = 0; i < 26; i++) { const yy = y + S * .008 + i * i * S * .0007, x = ((i * .377 + Math.sin(t * .4 + i) * .012) % 1) * W; g.strokeStyle = css(mix(low, [255, 255, 255], .3), .35 * p.water); g.beginPath(); g.moveTo(x, yy); g.quadraticCurveTo(x + S * .04, yy - S * .008 * w * Math.sin(t * 2 + i), x + S * .09, yy); g.stroke(); }
   }
   const mist = (y, a) => { if (a < .02) return; const c = mix(low, [226, 228, 224], .3 + day * .4); for (let i = 0; i < 3; i++) { const X = ((i * .5 + t * (.006 + w * .02)) % 1.6 - .3) * W, R = W * .55; const q = g.createRadialGradient(X, 0, 0, X, 0, R); q.addColorStop(0, css(c, a * .8)); q.addColorStop(1, css(c, 0)); g.save(); g.translate(0, y); g.scale(1, .26); g.fillStyle = q; g.fillRect(X - R, -R, 2 * R, 2 * R); g.restore(); } g.fillStyle = css(c, a * .28); g.fillRect(0, 0, W, H); };
   mist(H * .7, p.fog * .8);
   // ---- the hill
-  const wet = p.water * .06, hy = x => H * (.81 + wet - .13 * Math.exp(-(((x - .56) / .33) ** 2)) + .012 * Math.sin(x * 9));
-  const near = shade(ground); land(hy, near);
-  const gr = g.createLinearGradient(0, H * .68, 0, H); gr.addColorStop(0, css(mix(near, low, .3), .45)); gr.addColorStop(1, css(mix(near, C.night, .4), .5)); g.save(); g.beginPath(); g.moveTo(0, H); for (let i = 0; i <= 60; i++) g.lineTo(i / 60 * W, hy(i / 60)); g.lineTo(W, H); g.clip(); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  const wet = p.water * .06, hy = away ? groundOf(place, H) : x => H * (.81 + wet - .13 * Math.exp(-(((x - .56) / .33) ** 2)) + .012 * Math.sin(x * 9));
+  const near = shade(ground); if (!away) land(hy, near);
+  if (away) backdrop(g, W, H, S, place, { css, mix, shade, L, low, top, t, wind: w, C });
+  if (away && p.cover > .05 && !inside && place !== 'sea') { g.fillStyle = css(shade(C.snow), p.cover * .85); g.fillRect(0, H * .82, W, H); }
+  g.save();
+  if (!away) { const gr = g.createLinearGradient(0, H * .68, 0, H); gr.addColorStop(0, css(mix(near, low, .3), .45)); gr.addColorStop(1, css(mix(near, C.night, .4), .5)); g.beginPath(); g.moveTo(0, H); for (let i = 0; i <= 60; i++) g.lineTo(i / 60 * W, hy(i / 60)); g.lineTo(W, H); g.clip(); g.fillStyle = gr; g.fillRect(0, 0, W, H); }
   if (on.road) { const a = on.road.a, c = shade(mix([190, 168, 134], C.snow, p.cover * .7)); g.fillStyle = css(c, a * .85); g.beginPath(); g.moveTo(W * .5, H * 1.02); g.bezierCurveTo(W * .3, H * .9, W * .66, H * .86, W * .585, hy(.585)); g.lineTo(W * .605, hy(.605)); g.bezierCurveTo(W * .72, H * .87, W * .46, H * .9, W * .68, H * 1.02); g.fill(); }
   g.restore();
 
@@ -92,6 +102,7 @@ export function draw(g, W, H, s, time) {
   const lit = (x, y, ww, h) => { fill(mix(shade([70, 74, 82]), C.lamp, lamp)); g.fillRect(x, y, ww, h); if (lamp > .1 && L < .6) { const X = x + ww / 2, Y = y + h / 2, q = g.createRadialGradient(X, Y, 0, X, Y, 9); q.addColorStop(0, css(C.lamp, .4 * lamp)); q.addColorStop(1, css(C.lamp, 0)); g.fillStyle = q; g.fillRect(X - 9, Y - 9, 18, 18); } };
   const wall = tn => shade(mix(tints[tn] ?? C.wall, [142, 134, 116], p.decay * .55)), side = c => mix(c, C.night, .22), white = c => mix(c, shade(C.snow), clamp(p.cover * 1.2));
 
+  if (on.bridge) at(.3, () => { const c = shade([168, 158, 146]); g.globalCompositeOperation = 'source-over'; fill(shade(C.water)); g.beginPath(); g.ellipse(0, 1.6, 15, 2.2, 0, 0, 7); g.fill(); fill(c); g.beginPath(); g.moveTo(-17, 1); g.quadraticCurveTo(0, -11, 17, 1); g.lineTo(11, 1.6); g.arc(6, 1.6, 4.4, 0, Math.PI, true); g.lineTo(-1.6, 1.6); g.arc(-6, 1.6, 4.4, 0, Math.PI, true); g.closePath(); g.fill(); line(1, side(c), -17, .4, -10, -3.9, 0, -5.7, 10, -3.9, 17, .4); for (const x of [-12, -6, 0, 6, 12]) line(.8, c, x, -5.6 + x * x * .024, x, -8 + x * x * .024); line(.8, c, -12, -4.6, -6, -7.2, 0, -8, 6, -7.2, 12, -4.6); }, on.bridge.size, on.bridge.a);
   // ---- buildings behind the trees
   if (on.castle) at(.74, () => { const c = shade(mix(tints.castle ?? [158, 154, 150], [120, 118, 104], p.decay * .5)); for (const [x, ww, h] of [[-16, 8, 26], [8, 8, 30], [-4, 9, 36]]) { fill(c); g.fillRect(x, -h, ww, h + 3); fill(side(c)); g.fillRect(x + ww * .62, -h, ww * .38, h + 3); fill(c); for (let i = 0; i < 3; i++) if (p.decay < .7 || i !== 1) g.fillRect(x + i * ww * .38, -h - 2, ww * .24, 2.2); lit(x + ww * .32, -h + 5, 1.6, 3); } fill(side(c)); g.fillRect(-9, -15, 18, 18); fill(c); g.fillRect(-9, -15, 13, 18); fill(shade(C.ink)); g.beginPath(); g.arc(-1, -5, 3, Math.PI, 0); g.lineTo(2, 3); g.lineTo(-4, 3); g.fill(); }, on.castle.size, on.castle.a);
   if (on.church) at(.8, () => { const c = wall('church'); fill(c); g.fillRect(-4, -11, 16, 13); fill(side(c)); g.fillRect(5, -11, 7, 13); fill(white(shade([96, 88, 92]))); poly(-5, -11, 4, -18, 13, -11); fill(c); g.fillRect(-9, -19, 7, 21); fill(white(shade([96, 88, 92]))); poly(-9.8, -19, -5.5, -31, -1.2, -19); line(.5, shade(C.ink), -5.5, -31, -5.5, -35); line(.5, shade(C.ink), -6.8, -33.6, -4.2, -33.6); lit(-6.4, -15, 1.8, 4); lit(-.5, -8, 2, 4); lit(4, -8, 2, 4); }, on.church.size, on.church.a);
@@ -129,17 +140,8 @@ export function draw(g, W, H, s, time) {
   if (on.tent) at(.26, () => { const c = shade(tints.tent ?? [196, 150, 96]); if (L < .5) { const q = g.createRadialGradient(0, -3, 0, 0, -3, 13); q.addColorStop(0, css(C.lamp, .35)); q.addColorStop(1, css(C.lamp, 0)); g.fillStyle = q; g.fillRect(-13, -16, 26, 26); } fill(L < .5 ? mix(c, C.lamp, .4) : c); poly(-7, 1, 0, -10, 7, 1); fill(side(c)); poly(1.5, 1, 0, -10, 7, 1); fill(shade(C.ink)); poly(-2, 1, 0, -7, 1.5, 1); }, on.tent.size, on.tent.a);
 
   // ---- living things
-  const slots = { person: [.49, .53, .45, .56, .41], child: [.515, .55, .47, .44, .58], cat: [.555, .585, .5, .69, .43], dog: [.465, .43, .4, .52, .35], horse: [.29, .22, .36, .15, .42], sheep: [.7, .76, .81, .66, .86], deer: [.18, .25, .12, .3, .08], scarecrow: [.24], ghost: [.44, .7, .3, .8, .15] };
+  const slots = { scarecrow: [.24], ghost: [.44, .7, .3, .8, .15] };
   const each = (n, fn) => { const o = on[n]; if (o) slots[n].slice(0, o.n).forEach((x, i) => at(x, () => fn(i), o.size * (i % 2 ? .92 : 1), o.a, i % 2 ? -1 : 1)); };
-  const person = (k, coat) => { g.scale(k, k); const c = shade(coat), skin = shade([190, 146, 116]), b = sway(1) * 1.5; line(.9, shade(C.ink), -.7, -3, -.8, 1); line(.9, shade(C.ink), .7, -3, .8, 1); fill(c); g.beginPath(); g.moveTo(-1.1, -8.6); g.lineTo(1.1, -8.6); g.quadraticCurveTo(2 + b * .5, -5, 2.2 + b, -2.4); g.lineTo(-2, -2.4); g.fill(); line(.8, side(c), 1, -8, 1.9, -5); fill(skin); dot(0, -10, 1.25); fill(shade([74, 54, 46])); g.beginPath(); g.arc(0, -10.2, 1.4, Math.PI * .95, Math.PI * 2.1); g.fill(); line(.7, shade([222, 206, 170]), -.9, -8.6, .9, -8.5); line(.6, shade([222, 206, 170]), .7, -8.5, 2.6 + b * 1.6, -8.3 + Math.sin(t * 4 * w) * w); };
-  const beast = ({ c, len, h, legs, neck, head, ear, tail }) => { fill(c); for (const x of [-len, -len + 1.2, len - 1.4, len - .3]) line(legs, x === -len || x > len - .5 ? c : side(c), x, -h, x, 1); fill(c); dot(0, -h - .6, len + .9, h * .36); line(neck[2], c, len - .2, -h - 1, len + neck[0], -h - neck[1]); fill(c); dot(len + neck[0] + head * .5, -h - neck[1] + .3, head, head * .5, .35); poly(len + neck[0] - ear, -h - neck[1], len + neck[0] - ear * .4, -h - neck[1] - ear * 2.2, len + neck[0] + ear * .5, -h - neck[1]); line(legs * .8, c, -len - .6, -h - 1, -len - 1.6 - w, -h + tail); };
-  each('deer', () => { const c = shade([150, 112, 80]); beast({ c, len: 2.8, h: 4.6, legs: .55, neck: [1.4, 3.6, 1.1], head: 1.1, ear: .6, tail: -.4 }); line(.35, shade([98, 78, 60]), 4.1, -8.6, 3.6, -11.6, 2.6, -12.8); line(.35, shade([98, 78, 60]), 3.7, -11, 4.8, -12.6); });
-  each('horse', () => { const c = shade(tints.horse ?? [112, 80, 62]); beast({ c, len: 3.9, h: 5.4, legs: .85, neck: [1.9, 3.8, 2], head: 1.6, ear: .5, tail: 1.6 }); line(.8, shade(C.ink), 3.2, -7.6, 5, -9.8); });
-  each('sheep', () => { const c = shade([236, 230, 216]); line(.5, shade(C.ink), -1.4, -2, -1.4, 1); line(.5, shade(C.ink), 1.4, -2, 1.4, 1); fill(c); for (const [x, y, r] of [[-1.6, -3, 1.5], [0, -3.5, 1.7], [1.6, -3, 1.5], [0, -2.4, 1.8]]) dot(x, y, r); fill(shade([66, 60, 60])); dot(3, -3.6, .95, .7, .4); });
-  each('dog', () => beast({ c: shade(tints.dog ?? [128, 100, 76]), len: 1.9, h: 2.4, legs: .55, neck: [.7, 1.7, 1], head: .95, ear: .5, tail: -2.4 }));
-  each('cat', () => { const c = shade(tints.cat ?? [62, 58, 62]); fill(c); dot(0, -1.2, 1.35, 2); dot(.2, -3.7, 1.05); poly(-.7, -4.2, -.6, -5.6, .1, -4.6); poly(.4, -4.6, 1, -5.6, 1.1, -4.1); g.strokeStyle = css(c); g.lineWidth = .6; g.beginPath(); g.moveTo(-1, .4); g.quadraticCurveTo(-3.4, .6, -3.1 + Math.sin(t) * .3, -1.8); g.stroke(); });
-  each('person', i => person(1, tints.person ?? [[74, 92, 110], [132, 84, 74], [96, 104, 78], [110, 92, 120], [150, 120, 80]][i]));
-  each('child', i => person(.68, tints.child ?? [[186, 92, 72], [92, 128, 142], [200, 160, 84], [130, 104, 140], [110, 134, 96]][i]));
   each('scarecrow', () => { line(.6, shade(C.bark), 0, 1, 0, -10); line(.6, shade(C.bark), -4.4, -7.4, 4.4, -7.4); fill(shade([140, 96, 72])); poly(-3.6, -8, 3.6, -8, 3.6, -6.6, 1.6, -6.4, 1.9, -2.6, -1.9, -2.6, -1.6, -6.4, -3.6, -6.6); fill(shade([222, 196, 144])); dot(0, -9.6, 1.4); fill(shade([88, 74, 58])); poly(-2.3, -10.4, 2.3, -10.4, 1, -10.8, .4, -13, -1, -10.8); });
   each('ghost', i => { g.translate(0, -2 + Math.sin(t * .9 + i) * .7); g.globalAlpha *= .72; fill([232, 236, 234]); g.beginPath(); g.moveTo(-2.4, 0); g.quadraticCurveTo(-2.8, -9, 0, -9.4); g.quadraticCurveTo(2.8, -9, 2.4, 0); g.quadraticCurveTo(1.6, -1.6, .8, 0); g.quadraticCurveTo(0, -1.6, -.8, 0); g.quadraticCurveTo(-1.6, -1.6, -2.4, 0); g.fill(); fill([60, 64, 74]); dot(-.7, -6.6, .32, .5); dot(.8, -6.6, .32, .5); });
   if (on.fire) at(.44, () => { const q = g.createRadialGradient(0, -2, 0, 0, -2, 22 * on.fire.size); q.addColorStop(0, `rgba(255,170,80,${.5 - L * .25})`); q.addColorStop(1, 'rgba(255,150,60,0)'); g.fillStyle = q; g.fillRect(-40, -40, 80, 60); line(.9, shade(C.bark), -2.2, .6, 2, -.4); line(.9, shade(C.bark), 2.2, .6, -2, -.4); for (const [c, k] of [[[214, 104, 52], 1], [[240, 168, 76], .66], [[255, 226, 150], .34]]) { fill(c); const f = Math.sin(t * 5 + k * 9) * .4, b = w * 2.4; g.beginPath(); g.moveTo(-2 * k, 0); g.quadraticCurveTo(-2.4 * k, -3 * k, (f + b) * k, -7 * k); g.quadraticCurveTo(2.6 * k, -3 * k, 2 * k, 0); g.fill(); } }, on.fire.size, on.fire.a);
@@ -148,21 +150,24 @@ export function draw(g, W, H, s, time) {
   const fly = (n, spots, fn) => { const o = on[n]; if (o) spots.slice(0, o.n).forEach(([x, y], i) => { g.save(); g.translate(W * x + Math.sin(t * .5 + i * 2) * S * .012 * (1 + w * 2), H * y + Math.cos(t * .7 + i) * S * .008); g.scale(S * .01 * o.size, S * .01 * o.size); g.globalAlpha = o.a; fn(i); g.restore(); }); };
   fly('balloon', [[.4, .28], [.74, .2], [.58, .16], [.12, .34], [.88, .36]], i => { const c = shade(tints.balloon ?? [[190, 92, 76], [200, 160, 88], [98, 132, 150], [140, 110, 146], [122, 144, 98]][i]); g.rotate(w * .14); fill(c); g.beginPath(); g.moveTo(-1.4, 7); g.bezierCurveTo(-9, 0, -6, -8, 0, -8); g.bezierCurveTo(6, -8, 9, 0, 1.4, 7); g.fill(); fill(mix(c, [255, 255, 255], .28)); g.beginPath(); g.moveTo(-.5, 7); g.bezierCurveTo(-3.4, 0, -2.4, -8, 0, -8); g.bezierCurveTo(2.4, -8, 3.4, 0, .5, 7); g.fill(); line(.2, shade(C.ink), -1.3, 7, -1, 10); line(.2, shade(C.ink), 1.3, 7, 1, 10); fill(shade([140, 104, 74])); g.fillRect(-1.2, 10, 2.4, 1.9); });
   fly('kite', [[.72, .3], [.82, .22], [.62, .2], [.9, .32], [.55, .3]], i => { const c = shade(tints.kite ?? [[196, 88, 72], [86, 126, 146], [206, 164, 84], [128, 104, 142], [116, 140, 96]][i]); g.rotate(.3 + sway(i) * .25); g.strokeStyle = css(shade([90, 90, 90]), .6); g.lineWidth = .14; g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(-8, 18, -16, 30); g.stroke(); fill(c); poly(0, -4.4, 3, 0, 0, 5.4, -3, 0); fill(mix(c, [255, 255, 255], .3)); poly(0, -4.4, 3, 0, 0, 0); g.strokeStyle = css(c); g.lineWidth = .35; g.beginPath(); g.moveTo(0, 5.4); for (let j = 1; j < 8; j++) g.lineTo(Math.sin(t * 3 * (w + .2) + j) * (1 + w), 5.4 + j * 1.2); g.stroke(); });
-  fly('bird', [[.46, .3], [.53, .25], [.58, .33], [.66, .27], [.4, .22]], i => { const f = Math.sin(t * 4 + i * 1.7) * 1.1, c = shade(tints.bird ?? C.ink); g.strokeStyle = css(c); g.lineWidth = .55; g.lineCap = 'round'; g.beginPath(); g.moveTo(-3, -f - .6); g.quadraticCurveTo(-1.4, -1.5 - f * .2, 0, 0); g.quadraticCurveTo(1.4, -1.5 - f * .2, 3, -f - .6); g.stroke(); });
+  // ---- everyone else
+  if (s.scene ?? s.still) direct(s, s.scene ?? s.still, W, S, hy, place, s.scene ? s.step ?? 1 : 1);
+  drawActors(g, s, { W, H, S, t, hy, place, wind: w, shadow: Math.min(.5, Math.max(clamp(.52 - L * .75), DARK[place] ?? 0) + p.fear * .06) });
   // ---- grass and flowers in front
-  for (const [x, y, k, tone] of tufts) {
+  if (!away) for (const [x, y, k, tone] of tufts) {
     const Y = hy(x) + (H - hy(x)) * y * y * 1.05 + S * .01, z = .5 + (Y / H - .7) * 3, h = S * .028 * k * z * (.25 + p.grow) * (1 - p.cover * .65); if (h < 1) continue;
     const b = sway(x * 9) * h * .9; g.strokeStyle = css(mix(near, tone > .5 ? low : C.night, .22), .75); g.lineWidth = Math.max(.7, S * .0022 * z); g.lineCap = 'round';
     for (const d of [-.35, 0, .4]) { g.beginPath(); g.moveTo(x * W + d * h * .3, Y); g.quadraticCurveTo(x * W + d * h * .5, Y - h * .6, x * W + d * h + b, Y - h * (1 - Math.abs(d) * .4)); g.stroke(); }
     if (tone < p.bloom * .6) { const c = tints.flower ?? [[206, 104, 92], [226, 190, 98], [236, 230, 218], [158, 126, 170]][Math.floor(k * 40) % 4]; g.fillStyle = css(shade(c)); for (let i = 0; i < 5; i++) { g.beginPath(); g.arc(x * W + b + Math.cos(i * 1.257) * S * .0042 * z, Y - h + Math.sin(i * 1.257) * S * .0042 * z, S * .0036 * z, 0, 7); g.fill(); } }
   }
-  mist(H * .84, p.fog);
+  if (!inside) mist(H * .84, p.fog);
   // ---- falling and blowing
   if (p.rain > .02) { g.strokeStyle = css(mix(low, [225, 232, 238], .6), .2 + p.rain * .24); g.lineWidth = Math.max(.7, S * .0017); g.beginPath(); const sl = .06 + w * .5; for (const [x, y, k] of drops.slice(0, p.rain * 520)) { const u = (y + t * (1 + p.rain * .7) * k) % 1.1 - .05, len = S * (.022 + p.rain * .035) * k, X = ((x + u * sl) % 1.15 - .05) * W; g.moveTo(X, u * H); g.lineTo(X + len * sl, u * H + len); } g.stroke(); }
   if (p.snow > .02) { g.fillStyle = css(mix([255, 255, 255], low, .1), .86); for (const [x, y, k] of drops.slice(0, p.snow * 440)) { const u = (y + t * (.06 + w * .16) * k) % 1.06 - .03, X = ((x + t * w * .22 * k + Math.sin(t * .8 + y * 20) * .008) % 1.06 - .03) * W; g.beginPath(); g.arc(X, u * H, S * .0034 * k, 0, 7); g.fill(); } }
-  const loose = clamp((w - .42) * 2.4) * clamp(p.leaf * 2) * (on.tree?.a ?? 0) * (1 - p.cover); if (loose > .05) for (const [x, y, k] of blown.slice(0, loose * 26)) { const u = (x + t * (.1 + w * .22) * (.6 + k)) % 1.1 - .05; g.fillStyle = css(shade(mix(tints.leaf ?? C.leaf, mix(C.gold, C.rust, k), tints.leaf ? 0 : p.autumn)), .85); g.save(); g.translate(u * W, H * (.4 + y * .4 + Math.sin(t * 2 + k * 9) * .03)); g.rotate(t * 3 + k * 6); g.beginPath(); g.ellipse(0, 0, S * .007, S * .0035, 0, 0, 7); g.fill(); g.restore(); }
+  const loose = clamp((w - .42) * 2.4) * clamp(p.leaf * 2) * (on.tree?.a ?? 0) * (inside ? 0 : 1) * (1 - p.cover); if (loose > .05) for (const [x, y, k] of blown.slice(0, loose * 26)) { const u = (x + t * (.1 + w * .22) * (.6 + k)) % 1.1 - .05; g.fillStyle = css(shade(mix(tints.leaf ?? C.leaf, mix(C.gold, C.rust, k), tints.leaf ? 0 : p.autumn)), .85); g.save(); g.translate(u * W, H * (.4 + y * .4 + Math.sin(t * 2 + k * 9) * .03)); g.rotate(t * 3 + k * 6); g.beginPath(); g.ellipse(0, 0, S * .007, S * .0035, 0, 0, 7); g.fill(); g.restore(); }
   // ---- the edges close in when it is frightening
   const v = p.fear * .55 + (1 - L) * .16 + (1 - p.joy) * .08, q = g.createRadialGradient(W / 2, H * .5, S * .35, W / 2, H * .5, Math.hypot(W, H) * .62); q.addColorStop(0, 'rgba(16,18,24,0)'); q.addColorStop(1, `rgba(16,18,24,${v})`); g.fillStyle = q; g.fillRect(0, 0, W, H);
+  if (s.veil > 0) { g.fillStyle = `rgba(246,243,235,${s.veil})`; g.fillRect(0, 0, W, H); }
   g.save(); g.globalAlpha = .045; g.fillStyle = paper(g); g.fillRect(0, 0, W, H); g.restore();
 }
 let grain;
@@ -171,7 +176,8 @@ function paper(g) {
   return g.createPattern(grain, 'repeat');
 }
 /** One still picture on a canvas of its own size. */
-export function picture(canvas, scene, w, h) {
+export async function picture(canvas, scene, w, h) {
+  await actorsReady(scene);
   const k = Math.min(2, devicePixelRatio || 1); canvas.width = w * k; canvas.height = h * k;
   const g = canvas.getContext('2d'); g.scale(k, k); const s = still(scene); draw(g, w, h, s, 0);
 }

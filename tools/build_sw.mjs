@@ -3,7 +3,7 @@
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 process.chdir(new URL('..', import.meta.url).pathname);
-const files = ['index.html', 'manifest.webmanifest', 'data/readings.json',
+const files = ['index.html', 'manifest.webmanifest', 'data/readings.json', 'data/nouns.json', 'data/pictures.json',
   ...['css', 'js', 'fonts', 'icons', 'data/dict'].flatMap(d => readdirSync(d).filter(f => !f.endsWith('.txt')).sort().map(f => `${d}/${f}`))];
 const hash = createHash('sha256');
 for (const f of files) hash.update(f).update(readFileSync(f));

@@ -1,8 +1,10 @@
 import { $, $$, html, niceDate, render, toast, uid } from './util.js';
 import { addWord, findWord, save, state } from './store.js';
 import { bases, loadForms, lookup } from './dict.js';
-import { BASE, scales, understand } from './lexicon.js';
+import { BASE, inflect, scales, understand, unpainted } from './lexicon.js';
 import { draw, ease, picture, still } from './scene.js';
+import { loadNouns, nouns, whenDrawn } from './art.js';
+import { actorsReady } from './actors.js';
 import { hear, hush, soundOn, toggleSound } from './sound.js';
 import { define as openWord } from './lookup.js';
 import { COPIES, PASSAGES } from './challenges.js';
@@ -14,11 +16,12 @@ async function meaning(w) {
   const d = await seen.get(w); if (seen.has(w)) known.set(w, d); return d;
 }
 /** Paint straight away from the words already known, without waiting for any dictionary file. */
-const glance = text => understand(text, { bases, define: w => known.get(w) ?? null });
-export const read = async text => { await loadForms().catch(() => {}); return understand(text, { bases, define: meaning }); };
+const glance = text => understand(text, { bases, nouns: nouns(), define: w => known.get(w) ?? null });
+export const read = async text => { await Promise.all([loadForms(), loadNouns()]).catch(() => {}); return understand(text, { bases, nouns: nouns(), define: meaning }); };
 
-const FIRST = 'A small house under a tree on a quiet hill. The evening is ';
-const IDEAS = ['A derelict house. Fog, and one bright window.', 'Three children and a red kite in a gale.', 'Midnight. A lighthouse, a tiny boat and a furious sea.', 'An orchard on a glorious spring morning, and five sheep.', 'The snow had stopped. A deer stood by the leafless tree.', 'A forlorn scarecrow at dusk, and crows.', 'A colossal castle. An uneasy sky.', 'Drizzle on a shabby cottage. A cat waits by the door.'];
+const FIRST = 'A dragon ';
+const ENDINGS = ['floats over the city', 'chases a wizard', 'dances on the beach', 'hides under a bridge', 'sleeps in space'];
+const IDEAS = ['Three penguins dance on the moon.', 'A furious chef throws a pizza at a robot.', 'Everyone whispers. A tiny knight trembles beside a giant spider.', 'A whale leaps over a pirate ship at dawn.', 'Underwater, a sleepy octopus plays with a crown.', 'A detective chases a thief through the city in the pouring rain.', 'A rocket exploded. The astronaut is heartbroken.', 'A derelict house. Fog, and one bright window.', 'Three children and a red kite in a gale.', 'Midnight. A lighthouse, a tiny boat and a furious sea.', 'An orchard on a glorious spring morning, and five sheep.', 'The snow had stopped. A deer stood by the leafless tree.', 'A forlorn scarecrow at dusk, and crows.', 'A colossal castle. An uneasy sky.', 'Drizzle on a shabby cottage. A cat waits by the door.'];
 let idea = 0, stop = null;
 export const leavePaint = () => { stop?.(); stop = null; };
 const calm = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -58,7 +61,7 @@ export async function paintView(main, { copy, passage } = {}) {
     </div></div>`);
 
   const canvas = $('#scene'), g = canvas.getContext('2d'), area = $('#words');
-  loadForms().then(() => { if (area?.isConnected) update(); }).catch(() => {});
+  Promise.all([loadForms(), loadNouns()]).then(() => { if (area?.isConnected) repaint(); }).catch(() => {});
   let scene = await glance(passage ? passage.before ?? '' : first), cur = still(scene);
   if (!canvas.isConnected) return;
   if (!c && !passage && !state.drafts[key]) { for (const o of Object.values(cur.on)) o.a = 0; }  // the first picture grows in
@@ -80,7 +83,8 @@ export async function paintView(main, { copy, passage } = {}) {
   if (!calm()) raf = requestAnimationFrame(frame);
   const onHide = () => { if (document.hidden) hush(); };
   document.addEventListener('visibilitychange', onHide);
-  stop = () => { cancelAnimationFrame(raf); ro.disconnect(); hush(); visualViewport.removeEventListener('resize', fit); document.removeEventListener('visibilitychange', onHide); document.removeEventListener('selectionchange', onCaret); document.body.classList.remove('painting'); };
+  stop = () => { whenDrawn(null); cancelAnimationFrame(raf); ro.disconnect(); hush(); visualViewport.removeEventListener('resize', fit); document.removeEventListener('visibilitychange', onHide); document.removeEventListener('selectionchange', onCaret); document.body.classList.remove('painting'); };
+  whenDrawn(() => { if (calm()) size(); });
   const show = s => { scene = s; if (calm()) { cur = still(s); size(); } };
   $('#sound').onclick = async e => { const on = await toggleSound().catch(() => false); e.target.textContent = on ? 'Sound on' : 'Sound off'; e.target.setAttribute('aria-pressed', on); };
 
@@ -90,8 +94,9 @@ export async function paintView(main, { copy, passage } = {}) {
   // ---- writing
   let goal, begin, turn = 0, focus = null, won = false;
   if (c) { goal = await glance(c.secret); begin = await glance(c.start); if (!canvas.isConnected) return; picture($('#goal'), goal, 300, 210); }
-  const update = async () => {
-    const n = ++turn, text = area.value; state.drafts[key] = text; save(); grow();
+  const update = () => { state.drafts[key] = area.value; save(); return repaint(); };  // saves only when something was written
+  const repaint = async () => {
+    const n = ++turn, text = area.value; grow();
     const paint = s => { if (n !== turn || !area.isConnected) return; show(s); focus = null; shades(); if (c) judge(s, text); };
     paint(await glance(text));
     paint(await read(text));  // then again with rarer words looked up
@@ -111,21 +116,21 @@ export async function paintView(main, { copy, passage } = {}) {
   /** The row of stronger and weaker words for whichever word the cursor is on. */
   function shades() {
     const el = $('#shades'), hits = scene.tokens.filter(t => t.hit && t.c && area.value.slice(t.start, t.end) === t.raw), at = area.selectionStart ?? 0;
-    const t = hits.find(t => t.start <= at && t.end >= at) ?? hits.filter(t => t.end <= at).at(-1) ?? hits.at(-1);
-    const id = t ? `${t.start}-${t.raw}` : ''; if (id === focus) return; focus = id;
+    const t = hits.find(t => t.start <= at && t.end >= at) ?? hits.filter(t => t.end <= at && scales[t.c.scale]).at(-1) ?? hits.filter(t => t.end <= at).at(-1) ?? hits.at(-1);
+    const miss = unpainted(scene), id = `${t ? `${t.start}-${t.raw}` : ''}|${miss}`; if (id === focus) return; focus = id;
     if (!c && area.value === FIRST) {  // a first visit: offer endings for the opening sentence
-      render(el, html`<div class="scale" role="group" aria-label="Ways to finish the sentence">${['gloomy', 'glorious', 'eerie', 'freezing', 'restless'].map(w => html`<button data-end="${w}">${w}</button>`)}</div><p class="gloss">Finish the sentence, in your own words or one of these.</p>`);
+      render(el, html`<div class="scale" role="group" aria-label="Ways to finish the sentence">${ENDINGS.map(w => html`<button data-end="${w}">${w}</button>`)}</div><p class="gloss">Finish the sentence, in your own words or one of these.</p>`);
       el.onclick = e => { const b = e.target.closest('[data-end]'); if (b) put(`${FIRST}${b.dataset.end}.`); }; return;
     }
-    if (!t) { render(el, html`<p>Try words for weather, light, mood or things. The picture listens to all of them.</p>`); return; }
+    if (!t) { render(el, html`<p>Say who, what they’re doing and where. ${miss.length ? `No picture yet for ${miss.slice(0, 3).join(', ')}.` : ''}</p>`); return; }
     const x = t.c, row = scales[x.scale], here = x.like ?? x.word;
     const note = x.heard ? html`<b>${t.raw}</b> ${x.meaning}` : x.meaning ? html`<b>${t.raw}</b> ${x.meaning}` : x.like ? html`<b>${t.raw}</b> close to <i>${x.like}</i>` : html`<b>${t.raw}</b>`;
     render(el, html`${row ? html`<div class="scale" role="group" aria-label="Other words, from one end to the other">${row.map(w => { const banned = c?.ban.includes(w.word); return html`<button data-swap="${w.word}" aria-pressed="${w.word === here}" ${banned ? 'disabled' : ''}>${banned ? '•••' : w.word === here ? t.raw.toLowerCase() : w.word}</button>`; })}</div>` : ''}
-      <p class="gloss">${note} <button class="link" data-more>${findWord(x.like || x.heard ? bases(t.w).find(findWord) ?? t.w : x.word) ? 'In your word bank' : 'Keep word'}</button></p>`);
+      <p class="gloss">${note} <button class="link" data-more>${findWord(x.like || x.heard ? bases(t.w).find(findWord) ?? t.w : x.word) ? 'In your word bank' : 'Keep word'}</button>${miss.length && !c ? html`<span class="miss">No picture yet for ${miss.slice(0, 3).join(', ')}</span>` : ''}</p>`);
     el.onclick = e => {
       const b = e.target.closest('button'); if (!b) return;
       if (b.dataset.swap) {
-        const w = /^[A-Z]/.test(t.raw) ? b.dataset.swap[0].toUpperCase() + b.dataset.swap.slice(1) : b.dataset.swap, v = area.value;
+        const form = inflect(b.dataset.swap, x.scale, t.raw, bases(t.w).find(b => b === here) && t.w === here ? t.w : here), w = /^[A-Z]/.test(t.raw) ? form[0].toUpperCase() + form.slice(1) : form, v = area.value;
         area.value = v.slice(0, t.start) + w + v.slice(t.end); area.setSelectionRange(t.start + w.length, t.start + w.length);
         focus = null; update().then(() => $(`[data-swap="${b.dataset.swap}"]`)?.focus({ preventScroll: true })); return;
       }
@@ -191,7 +196,7 @@ export async function galleryView(main) {
     const i = state.paintings.findIndex(p => p.id === (b.dataset.open ?? b.dataset.del ?? b.dataset.save)), p = state.paintings[i];
     if (b.dataset.open) { state.drafts.paint = p.text; save(); location.hash = 'paint'; }
     if (b.dataset.del) { state.paintings.splice(i, 1); save(); yours(); toast('Taken down', 'Undo', () => { state.paintings.splice(i, 0, p); save(); if ($('#yours')) yours(); }); }
-    if (b.dataset.save) { const c = document.createElement('canvas'); picture(c, await read(p.text), 1200, 800); const a = document.createElement('a'); a.download = 'painting.png'; a.href = c.toDataURL('image/png'); a.click(); }
+    if (b.dataset.save) { const c = document.createElement('canvas'); await picture(c, await read(p.text), 1200, 800); const a = document.createElement('a'); a.download = 'painting.png'; a.href = c.toDataURL('image/png'); a.click(); }
   };
   const journal = () => { if ($('#journal')) render($('#journal'), html`${state.journal.map(j => html`<article><h3>${j.title}</h3><small>${niceDate(j.at)}</small><p>${j.text}</p><button class="link" data-del="${j.id}">Delete</button></article>`)}`); };
   journal();

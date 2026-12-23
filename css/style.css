@@ -90,3 +90,4 @@ footer{border-top:1px solid var(--line);color:var(--soft);font-size:15px;padding
 .pop{left:0;right:0;bottom:0;transform:none;width:100%;border-width:2px 0 0;border-radius:18px 18px 0 0;padding-bottom:calc(18px + env(safe-area-inset-bottom));max-height:66vh}.switch button{padding-inline:11px}.words.short li{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:420px){.modes{grid-template-columns:minmax(0,1fr)}.options{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.gloss .miss{margin-left:14px;opacity:.72}

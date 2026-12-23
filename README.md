@@ -40,3 +40,5 @@ node tools/build_sw.mjs
 - Word frequencies: [wordfreq](https://github.com/rspeer/wordfreq) by Robyn Speer, CC BY-SA 4.0
 - Texts: Project Gutenberg, public domain in the United States
 - Fonts: Gabarito and Literata, SIL Open Font License
+
+Pictures come from Microsoft's Fluent Emoji (flat), MIT licensed. `tools/build_pictures.py` matches them to about 6,700 nouns through WordNet, writing `data/pictures.json` and `data/nouns.json`.
