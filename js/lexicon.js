@@ -99,7 +99,7 @@ const SCALES = {
 
 // Words that act like another word. "= x" copies a word on a scale.
 const ALIKE = {
-  still: 'motionless windless', breath: 'whisper', breeze: 'breezy draft', wind: 'windy blow blustery windswept', gust: 'gusty squall squally', gale: 'howl howling roar roaring rage raging', hurricane: 'typhoon cyclone tornado',
+  still: 'motionless windless', breath: 'whisper', breeze: 'breezy draft', wind: 'windy blow blustery windswept', gust: 'gusty squall squally', gale: 'howl howling roar roaring rage raging furious fury fierce angry violent', hurricane: 'typhoon cyclone tornado',
   damp: 'wet moist dampness', drizzle: 'drizzly sprinkle spatter', rain: 'rainy raindrop rainfall', downpour: 'pour pelting torrential cloudburst torrent', deluge: 'flood', storm: 'stormy rainstorm', thunderstorm: 'thunder lightning thunderous', tempest: 'tempestuous', rumble: 'grumble',
   frost: 'frosty icy ice hoarfrost', snow: 'snowy snowfall snowflake snowing', blizzard: 'whiteout',
   'pitch-black': 'blackness inky', dark: 'darkness unlit', dim: 'shadowy shadow shade faint murky dusky', pale: 'faded washed-out', bright: 'sunny sunlit sunshine sunlight brilliant shine shining daylight', radiant: 'glow glowing gleaming luminous golden', blinding: 'dazzling dazzle glare',

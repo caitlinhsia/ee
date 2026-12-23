@@ -7,12 +7,14 @@ import { hear, hush, soundOn, toggleSound } from './sound.js';
 import { define as openWord } from './lookup.js';
 import { COPIES, PASSAGES } from './challenges.js';
 
-const seen = new Map();
+const seen = new Map(), known = new Map();
 /** First meaning of a less common word, so words nobody planned for can still paint. */
 async function meaning(w) {
   if (!seen.has(w)) seen.set(w, lookup(w).then(r => r[0] && r[0].zipf < 44 && r[0].senses[0][0].length === 1 ? { word: r[0].word, def: r[0].senses[0][1] } : null).catch(() => { seen.delete(w); return null; }));
-  return seen.get(w);
+  const d = await seen.get(w); if (seen.has(w)) known.set(w, d); return d;
 }
+/** Paint straight away from the words already known, without waiting for any dictionary file. */
+const glance = text => understand(text, { bases, define: w => known.get(w) ?? null });
 export const read = async text => { await loadForms().catch(() => {}); return understand(text, { bases, define: meaning }); };
 
 const FIRST = 'A small house under a tree on a quiet hill. The evening is ';
@@ -56,7 +58,8 @@ export async function paintView(main, { copy, passage } = {}) {
     </div></div>`);
 
   const canvas = $('#scene'), g = canvas.getContext('2d'), area = $('#words');
-  let scene = await read(passage ? passage.before ?? '' : first), cur = still(scene);
+  loadForms().then(() => { if (area?.isConnected) update(); }).catch(() => {});
+  let scene = await glance(passage ? passage.before ?? '' : first), cur = still(scene);
   if (!canvas.isConnected) return;
   if (!c && !passage && !state.drafts[key]) { for (const o of Object.values(cur.on)) o.a = 0; }  // the first picture grows in
   cur.spin = .4;
@@ -86,11 +89,12 @@ export async function paintView(main, { copy, passage } = {}) {
 
   // ---- writing
   let goal, begin, turn = 0, focus = null, won = false;
-  if (c) { goal = await read(c.secret); begin = await read(c.start); if (!canvas.isConnected) return; picture($('#goal'), goal, 300, 210); }
+  if (c) { goal = await glance(c.secret); begin = await glance(c.start); if (!canvas.isConnected) return; picture($('#goal'), goal, 300, 210); }
   const update = async () => {
     const n = ++turn, text = area.value; state.drafts[key] = text; save(); grow();
-    const s = await read(text); if (n !== turn || !area.isConnected) return;
-    show(s); shades(); if (c) judge(s, text);
+    const paint = s => { if (n !== turn || !area.isConnected) return; show(s); focus = null; shades(); if (c) judge(s, text); };
+    paint(await glance(text));
+    paint(await read(text));  // then again with rarer words looked up
   };
   const grow = () => { area.style.height = 'auto'; area.style.height = `${Math.min(area.scrollHeight + 2, innerHeight * .28)}px`; };
   area.oninput = update;
