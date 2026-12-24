@@ -1,0 +1,19 @@
+{
+  "name": "Say Something",
+  "tree": {
+    "$className": "DataModel",
+    "Workspace": { "$properties": { "StreamingEnabled": false, "FallenPartsDestroyHeight": -100 } },
+    "Lighting": { "$properties": { "ClockTime": 14, "Brightness": 2, "GlobalShadows": true } },
+    "ReplicatedStorage": {
+      "Shared": { "$path": "src/shared" },
+      "Say": { "$className": "RemoteEvent" },
+      "Restart": { "$className": "RemoteEvent" },
+      "Update": { "$className": "RemoteEvent" }
+    },
+    "ServerScriptService": { "Game": { "$path": "src/server/Game.server.luau" } },
+    "StarterPlayer": {
+      "$properties": { "CharacterWalkSpeed": 20, "CharacterUseJumpPower": false, "CharacterJumpHeight": 8 },
+      "StarterPlayerScripts": { "Client": { "$path": "src/client/Client.client.luau" } }
+    }
+  }
+}
