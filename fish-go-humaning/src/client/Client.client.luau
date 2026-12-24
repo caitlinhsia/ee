@@ -47,6 +47,9 @@ end
 
 ---------------------------------------------------------------- screen
 
+-- Roblox's player list would cover the My Catches button.
+game:GetService("StarterGui"):SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, false)
+
 local gui = Instance.new("ScreenGui")
 gui.Name = "Fishing"
 gui.ResetOnSpawn = false
