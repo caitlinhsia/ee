@@ -24,10 +24,12 @@
         <Properties>
           <string name="Name">Catches</string>
           <string name="Source"><![CDATA[-- Everything you can catch. To add one: add an entry here and a model in Models.
--- weight: 1 to 10, how long it takes to reel in
--- fight:  0 to 1, how hard it pulls
--- value and behavior aren't used yet. They're for the reef and shop stage.
+-- weight:   1 to 10, how long it takes to reel in
+-- fight:    0 to 1, how hard it pulls
+-- behavior: what it does in your reef (see Reefs on the server)
+-- near/far: how far inland it lives. The starter rod reaches 70, the Big Rod 106.
 export type Catch = {
+	order: number,
 	name: string,
 	rarity: string,
 	weight: number,
@@ -35,41 +37,106 @@ export type Catch = {
 	behavior: string,
 	fight: number,
 	speed: number, -- how fast it strolls around the beach
+	near: number,
+	far: number,
 	huge: boolean?,
-	says: { lure: string, hook: string, land: string },
+	says: { lure: string, hook: string, land: string, reef: string },
 }
 
 local Catches: { [string]: Catch } = {
+	Cone = {
+		order = 1, name = "Traffic Cone", rarity = "Common", weight = 1, value = 5, behavior = "Decoration",
+		fight = 0, speed = 0, near = 12, far = 100,
+		says = { lure = "(cone)", hook = "(CONE!!)", land = "(damp cone)", reef = "(cone)" },
+	},
 	Flamingo = {
-		name = "Lawn Flamingo", rarity = "Common", weight = 1, value = 5, behavior = "Decoration",
-		fight = 0.1, speed = 0,
-		says = { lure = "(plastic noises)", hook = "(ALARMED plastic noises)", land = "(wet plastic noises)" },
+		order = 2, name = "Lawn Flamingo", rarity = "Common", weight = 1, value = 6, behavior = "Decoration",
+		fight = 0.1, speed = 0, near = 12, far = 100,
+		says = { lure = "(plastic noises)", hook = "(ALARMED plastic noises)", land = "(wet plastic noises)", reef = "(content plastic noises)" },
+	},
+	Seagull = {
+		order = 3, name = "Seagull", rarity = "Common", weight = 2, value = 10, behavior = "Fly",
+		fight = 0.3, speed = 6, near = 12, far = 100,
+		says = { lure = "MINE", hook = "NOT MINE. NOT MINE", land = "mine?", reef = "MINE. MINE. MINE" },
 	},
 	Sunbather = {
-		name = "Sunburnt Steve", rarity = "Common", weight = 3, value = 12, behavior = "Nap",
-		fight = 0.35, speed = 4,
-		says = { lure = "ooh, floor sandwich", hook = "NOT A FLOOR SANDWICH", land = "do you guys have towels" },
+		order = 4, name = "Sunburnt Steve", rarity = "Common", weight = 3, value = 12, behavior = "Nap",
+		fight = 0.35, speed = 4, near = 12, far = 100,
+		says = { lure = "ooh, floor sandwich", hook = "NOT A FLOOR SANDWICH", land = "do you guys have towels", reef = "honestly? kinda nice down here" },
+	},
+	Dog = {
+		order = 5, name = "Very Good Dog", rarity = "Uncommon", weight = 3, value = 25, behavior = "Zoomies",
+		fight = 0.45, speed = 12, near = 12, far = 100,
+		says = { lure = "SANDWICH", hook = "WORTH IT", land = "again!! again!!", reef = "ZOOMIES" },
 	},
 	Mailman = {
-		name = "Mailman", rarity = "Uncommon", weight = 4, value = 30, behavior = "Escape",
-		fight = 0.55, speed = 9,
-		says = { lure = "is this for me??", hook = "RETURN TO SENDER", land = "this is NOT on my route" },
+		order = 6, name = "Mailman", rarity = "Uncommon", weight = 4, value = 30, behavior = "Escape",
+		fight = 0.55, speed = 9, near = 12, far = 100,
+		says = { lure = "is this for me??", hook = "RETURN TO SENDER", land = "this is NOT on my route", reef = "I have deliveries!!" },
+	},
+	Lifeguard = {
+		order = 7, name = "Lifeguard", rarity = "Uncommon", weight = 4, value = 30, behavior = "Rescue",
+		fight = 0.55, speed = 7, near = 12, far = 100,
+		says = { lure = "is that sandwich drowning?", hook = "THIS IS IRONIC", land = "nobody panic", reef = "HANG ON, LITTLE FISH" },
+	},
+	Grandma = {
+		order = 8, name = "Grandma", rarity = "Uncommon", weight = 4, value = 35, behavior = "Chase",
+		fight = 0.65, speed = 3, near = 12, far = 100,
+		says = { lure = "who left this here", hook = "OH YOU LITTLE--", land = "you are in SO much trouble", reef = "COME HERE, YOU" },
+	},
+	IceCream = {
+		order = 9, name = "Ice Cream Cart", rarity = "Rare", weight = 5, value = 55, behavior = "Roll",
+		fight = 0.5, speed = 5, near = 12, far = 100,
+		says = { lure = "(jingle)", hook = "(FAST JINGLE)", land = "(underwater jingle)", reef = "(jingle)" },
+	},
+	Businessman = {
+		order = 10, name = "Businessman", rarity = "Rare", weight = 5, value = 60, behavior = "Panic",
+		fight = 0.75, speed = 11, near = 12, far = 100,
+		says = { lure = "ah, lunch", hook = "I HAVE A 3 O'CLOCK", land = "you'll hear from my lawyer", reef = "CAN YOU HEAR ME? HELLO?" },
+	},
+	Potty = {
+		order = 11, name = "Porta-Potty", rarity = "Rare", weight = 6, value = 65, behavior = "Hop",
+		fight = 0.6, speed = 0, near = 12, far = 100,
+		says = { lure = "(someone's in here)", hook = "HEY. SOMEONE'S IN HERE", land = "is it raining??", reef = "how do I get OUT of this thing" },
+	},
+	Fisherman = {
+		order = 12, name = "Fisherman", rarity = "Rare", weight = 6, value = 75, behavior = "Bow",
+		fight = 0.8, speed = 4, near = 12, far = 100,
+		says = { lure = "wait. I know this trick", hook = "I DID NOT KNOW THIS TRICK", land = "I deserve this", reef = "all hail the fish" },
 	},
 	Cow = {
-		name = "Cow", rarity = "Huge", weight = 9, value = 150, behavior = "Wander", huge = true,
-		fight = 1, speed = 3,
-		says = { lure = "moo?", hook = "MOOOOOOOOOO", land = "...moo." },
+		order = 13, name = "Cow", rarity = "Huge", weight = 9, value = 100, behavior = "Wander", huge = true,
+		fight = 0.9, speed = 3, near = 35, far = 68,
+		says = { lure = "moo?", hook = "MOOOOOOOOOO", land = "...moo.", reef = "moo" },
+	},
+	Bus = {
+		order = 14, name = "School Bus", rarity = "Huge", weight = 9, value = 180, behavior = "Drag", huge = true,
+		fight = 1, speed = 8, near = 78, far = 104,
+		says = { lure = "(honk?)", hook = "HONNNNNNNK", land = "field trip!!!", reef = "HONK HONK" },
+	},
+	House = {
+		order = 15, name = "Entire House", rarity = "Huge", weight = 10, value = 300, behavior = "Stomp", huge = true,
+		fight = 1, speed = 0, near = 82, far = 104,
+		says = { lure = "(creeeak)", hook = "HEY! WE LIVE HERE", land = "well, property values are down", reef = "honey, there's a fish outside" },
 	},
 }
 
 local Rarities = {
-	Common = { chance = 60, color = Color3.fromRGB(242, 243, 243) },
-	Uncommon = { chance = 30, color = Color3.fromRGB(75, 151, 75) },
-	Rare = { chance = 12, color = Color3.fromRGB(13, 105, 172) },
-	Huge = { chance = 14, color = Color3.fromRGB(245, 205, 48) },
+	Common = { chance = 45, color = Color3.fromRGB(242, 243, 243) },
+	Uncommon = { chance = 35, color = Color3.fromRGB(75, 151, 75) },
+	Rare = { chance = 18, color = Color3.fromRGB(13, 105, 172) },
+	Huge = { chance = 22, color = Color3.fromRGB(245, 205, 48) },
 }
 
-return { List = Catches, Rarities = Rarities }
+local Order: { string } = {}
+for kind in Catches do
+	table.insert(Order, kind)
+end
+table.sort(Order, function(a, b)
+	return Catches[a].order < Catches[b].order
+end)
+
+return { List = Catches, Rarities = Rarities, Order = Order }
 ]]></string>
         </Properties>
       </Item>
@@ -87,7 +154,7 @@ return {
 
 	-- Casting
 	MinCast = 12,
-	MaxCast = 110,
+	MaxCast = { 70, 106 }, -- how far each rod reaches: starter, Big Rod
 	ChargeTime = 1.3, -- seconds for the marker to slide all the way out
 	SteerSpeed = 45, -- how fast you can slide the marker sideways
 	SteerRange = 45, -- how far sideways from yourself you can aim
@@ -100,11 +167,25 @@ return {
 	NibbleMin = 0.5,
 	NibbleMax = 1.4,
 	BiteWindow = 1.5, -- how long you have to hook it
-	ResultTime = 3.5, -- how long the catch flops around in front of you
+	ResultTime = 25, -- how long you have to choose keep or sell (then it's kept)
 
-	PreyCount = 10, -- how many things are on the beach at once
-	MaxHuge = 2,
+	PreyCount = 18, -- how many things are on the beach at once
+	MaxHuge = 3,
 	YankSpeed = 20, -- how hard huge catches drag you
+	HelpRange = 35, -- how close friends must be to help with a huge catch
+	HelpShare = 0.25, -- helpers earn this much of its value
+
+	-- The one upgrade
+	RodPrice = 200,
+	RodGrip = { 1, 0.8 }, -- how fast tension builds with each rod
+
+	-- Reefs
+	Plots = 6,
+	PlotSpacing = 40,
+	PlotWidth = 34,
+	ReefFront = 56,
+	ReefBack = 108,
+	ReefMax = 20, -- how many catches you can keep
 }
 ]]></string>
         </Properties>
@@ -186,6 +267,106 @@ Models.List = {
 		{ size = v(1.3, 3, 1.3), at = v(-1.7, 1.5, 3.5), color = WHITE, limb = "LeftLeg", joint = v(-1.7, 3, 3.5) },
 		{ size = v(1.3, 3, 1.3), at = v(1.7, 1.5, 3.5), color = WHITE, limb = "RightLeg", joint = v(1.7, 3, 3.5) },
 		{ size = v(0.4, 3, 0.4), at = v(0, 5.8, 4.8), color = INK, limb = "Tail", joint = v(0, 7.2, 4.8) },
+	},
+	Cone = {
+		{ size = v(2.6, 0.4, 2.6), at = v(0, 0.2, 0), color = rgb(255, 110, 30) },
+		{ size = v(1.8, 1.2, 1.8), at = v(0, 1, 0), color = rgb(255, 110, 30) },
+		{ size = v(1.3, 0.8, 1.3), at = v(0, 2, 0), color = WHITE },
+		{ size = v(0.8, 1.1, 0.8), at = v(0, 2.9, 0), color = rgb(255, 110, 30), studs = true },
+	},
+	Seagull = {
+		{ size = v(1.3, 1.3, 2.4), at = v(0, 1.6, 0), color = WHITE, studs = true },
+		{ size = v(1, 1, 1), at = v(0, 2.6, -1.3), color = WHITE, limb = "Head", joint = v(0, 2.1, -1) },
+		{ size = v(0.4, 0.3, 0.9), at = v(0, 2.5, -2.2), color = rgb(255, 150, 30), limb = "Head" },
+		{ size = v(1.05, 0.25, 0.25), at = v(0, 2.8, -1.6), color = INK, limb = "Head" },
+		{ size = v(2.2, 0.25, 1.3), at = v(-1.7, 2, 0), color = rgb(163, 162, 165), limb = "LeftWing", joint = v(-0.6, 2, 0) },
+		{ size = v(2.2, 0.25, 1.3), at = v(1.7, 2, 0), color = rgb(163, 162, 165), limb = "RightWing", joint = v(0.6, 2, 0) },
+		{ size = v(0.2, 1, 0.2), at = v(-0.3, 0.5, 0), color = rgb(255, 150, 30), limb = "LeftLeg", joint = v(-0.3, 1, 0) },
+		{ size = v(0.2, 1, 0.2), at = v(0.3, 0.5, 0), color = rgb(255, 150, 30), limb = "RightLeg", joint = v(0.3, 1, 0) },
+	},
+	Dog = {
+		{ size = v(1.6, 1.6, 3.4), at = v(0, 2.2, 0), color = rgb(170, 110, 60), studs = true },
+		{ size = v(1.7, 1.7, 0.5), at = v(0, 2.2, -1.2), color = rgb(196, 40, 28) },
+		{ size = v(1.5, 1.4, 1.4), at = v(0, 3.6, -2), color = rgb(170, 110, 60), limb = "Head", joint = v(0, 3, -1.5) },
+		{ size = v(0.8, 0.6, 0.8), at = v(0, 3.3, -3), color = rgb(215, 160, 100), limb = "Head" },
+		{ size = v(0.4, 0.3, 0.2), at = v(0, 3.6, -3.45), color = INK, limb = "Head" },
+		{ size = v(0.3, 1.1, 0.8), at = v(-0.9, 3.6, -1.9), color = rgb(105, 64, 40), limb = "Head" },
+		{ size = v(0.3, 1.1, 0.8), at = v(0.9, 3.6, -1.9), color = rgb(105, 64, 40), limb = "Head" },
+		{ size = v(0.5, 1.4, 0.5), at = v(-0.5, 0.7, -1.2), color = rgb(170, 110, 60), limb = "LeftArm", joint = v(-0.5, 1.4, -1.2) },
+		{ size = v(0.5, 1.4, 0.5), at = v(0.5, 0.7, -1.2), color = rgb(170, 110, 60), limb = "RightArm", joint = v(0.5, 1.4, -1.2) },
+		{ size = v(0.5, 1.4, 0.5), at = v(-0.5, 0.7, 1.2), color = rgb(170, 110, 60), limb = "LeftLeg", joint = v(-0.5, 1.4, 1.2) },
+		{ size = v(0.5, 1.4, 0.5), at = v(0.5, 0.7, 1.2), color = rgb(170, 110, 60), limb = "RightLeg", joint = v(0.5, 1.4, 1.2) },
+		{ size = v(0.4, 1.4, 0.4), at = v(0, 3.4, 1.8), color = rgb(105, 64, 40), limb = "Tail", joint = v(0, 2.8, 1.8) },
+	},
+	Lifeguard = person(rgb(196, 40, 28), rgb(196, 40, 28), rgb(204, 142, 105), {
+		{ size = v(0.4, 1.3, 0.1), at = v(0, 3, -0.55), color = WHITE },
+		{ size = v(1.3, 0.4, 0.1), at = v(0, 3, -0.55), color = WHITE },
+		{ size = v(1.4, 0.4, 1.4), at = v(0, 5.3, 0), color = rgb(245, 205, 48), limb = "Head" },
+		{ size = v(3, 0.8, 0.8), at = v(1.5, 2, -0.8), color = rgb(255, 110, 30), limb = "RightArm" },
+	}),
+	Grandma = person(rgb(170, 110, 200), rgb(120, 80, 150), rgb(234, 184, 146), {
+		{ size = v(1.5, 0.7, 1.5), at = v(0, 5.4, 0.1), color = rgb(225, 225, 230), limb = "Head" },
+		{ size = v(0.8, 0.8, 0.8), at = v(0, 5.9, 0.5), color = rgb(225, 225, 230), limb = "Head" },
+		{ size = v(1.25, 0.15, 0.15), at = v(0, 4.75, -0.7), color = INK, limb = "Head" },
+		{ size = v(2.4, 1.2, 1.4), at = v(0, 1.8, 0), color = rgb(170, 110, 200) },
+		{ size = v(1.2, 1.2, 0.7), at = v(1.6, 1.5, -0.2), color = rgb(196, 40, 28), limb = "RightArm" }, -- handbag
+	}),
+	IceCream = {
+		{ size = v(3, 3, 5), at = v(0, 2.8, 0), color = WHITE, studs = true },
+		{ size = v(3.1, 0.8, 5.1), at = v(0, 2, 0), color = PINK },
+		{ size = v(0.3, 4, 0.3), at = v(0, 6, 0), color = rgb(163, 162, 165) },
+		{ size = v(5, 0.5, 5), at = v(0, 8, 0), color = PINK, studs = true },
+		{ size = v(0.4, 1.6, 1.6), at = v(-1.5, 0.8, 1.4), color = INK },
+		{ size = v(0.4, 1.6, 1.6), at = v(1.5, 0.8, 1.4), color = INK },
+		{ size = v(0.4, 1.6, 1.6), at = v(-1.5, 0.8, -1.4), color = INK },
+		{ size = v(0.4, 1.6, 1.6), at = v(1.5, 0.8, -1.4), color = INK },
+		{ size = v(0.8, 1, 0.8), at = v(0, 4.8, -1.6), color = rgb(215, 160, 90) },
+		{ size = v(1.1, 0.9, 1.1), at = v(0, 5.7, -1.6), color = rgb(255, 200, 220) },
+	},
+	Businessman = person(rgb(60, 65, 75), rgb(45, 48, 56), rgb(234, 184, 146), {
+		{ size = v(0.4, 1.5, 0.1), at = v(0, 3.2, -0.55), color = rgb(196, 40, 28) },
+		{ size = v(1.3, 0.35, 1.3), at = v(0, 5.3, 0), color = rgb(105, 64, 40), limb = "Head" },
+		{ size = v(0.4, 1.1, 1.7), at = v(1.6, 1.5, 0), color = rgb(105, 64, 40), limb = "RightArm" },
+	}),
+	Fisherman = person(rgb(120, 130, 80), rgb(80, 85, 55), rgb(234, 184, 146), {
+		{ size = v(2.2, 0.2, 2.2), at = v(0, 5.3, 0), color = rgb(160, 150, 90), limb = "Head" },
+		{ size = v(1.3, 0.7, 1.3), at = v(0, 5.7, 0), color = rgb(160, 150, 90), limb = "Head" },
+		{ size = v(1.1, 0.8, 0.3), at = v(0, 4.1, -0.7), color = rgb(225, 225, 230), limb = "Head" }, -- beard
+		{ size = v(0.2, 0.2, 5), at = v(1.5, 2.2, -2.5), color = rgb(105, 64, 40), limb = "RightArm" }, -- his own rod
+	}),
+	Potty = {
+		{ size = v(3.6, 7, 3.6), at = v(0, 3.5, 0), color = rgb(0, 143, 156) },
+		{ size = v(4, 0.6, 4), at = v(0, 7.3, 0), color = WHITE, studs = true },
+		{ size = v(2.4, 5.6, 0.2), at = v(0, 3.2, -1.85), color = rgb(110, 200, 210), limb = "Door", joint = v(-1.2, 3.2, -1.85) },
+		{ size = v(0.3, 0.6, 0.2), at = v(0.8, 3.2, -2), color = INK, limb = "Door" },
+		{ size = v(1.2, 0.5, 0.1), at = v(0, 5, -2), color = WHITE, limb = "Door" },
+	},
+	Bus = {
+		{ size = v(6, 5.5, 16), at = v(0, 4.5, 0), color = rgb(255, 176, 0), studs = true },
+		{ size = v(5.6, 3, 3), at = v(0, 3.2, -9.4), color = rgb(255, 176, 0) },
+		{ size = v(6.1, 1.8, 13), at = v(0, 5.6, 0.6), color = rgb(150, 210, 240) },
+		{ size = v(6.15, 0.4, 16.05), at = v(0, 3.8, 0), color = INK },
+		{ size = v(5, 2, 0.2), at = v(0, 5.8, -8.05), color = rgb(150, 210, 240) },
+		{ size = v(1, 1, 0.3), at = v(-1.8, 3.2, -10.95), color = WHITE },
+		{ size = v(1, 1, 0.3), at = v(1.8, 3.2, -10.95), color = WHITE },
+		{ size = v(0.8, 2.4, 2.4), at = v(-2.9, 1.2, -5), color = INK },
+		{ size = v(0.8, 2.4, 2.4), at = v(2.9, 1.2, -5), color = INK },
+		{ size = v(0.8, 2.4, 2.4), at = v(-2.9, 1.2, 5), color = INK },
+		{ size = v(0.8, 2.4, 2.4), at = v(2.9, 1.2, 5), color = INK },
+		{ size = v(0.2, 1.8, 1.8), at = v(-3.6, 4, -4), color = rgb(196, 40, 28), limb = "Stop", joint = v(-3.1, 4, -3) },
+	},
+	House = {
+		{ size = v(13, 8, 11), at = v(0, 4, 0), color = rgb(234, 205, 160) },
+		{ size = v(14.5, 1.6, 12.5), at = v(0, 8.8, 0), color = rgb(196, 40, 28) },
+		{ size = v(10.5, 1.6, 12.5), at = v(0, 10.4, 0), color = rgb(196, 40, 28) },
+		{ size = v(6.5, 1.6, 12.5), at = v(0, 12, 0), color = rgb(196, 40, 28), studs = true },
+		{ size = v(1.6, 4, 1.6), at = v(4, 12.5, 2), color = rgb(150, 80, 60) },
+		{ size = v(2.4, 4.6, 0.2), at = v(0, 2.3, -5.6), color = rgb(105, 64, 40), limb = "Door", joint = v(-1.2, 2.3, -5.6) },
+		{ size = v(0.3, 0.3, 0.3), at = v(0.8, 2.3, -5.8), color = rgb(245, 205, 48), limb = "Door" },
+		{ size = v(2.4, 2.4, 0.2), at = v(-4, 5, -5.6), color = rgb(150, 210, 240) },
+		{ size = v(2.4, 2.4, 0.2), at = v(4, 5, -5.6), color = rgb(150, 210, 240) },
+		{ size = v(1, 1, 0.1), at = v(-4, 5, -5.75), color = INK }, -- the windows look back
+		{ size = v(1, 1, 0.1), at = v(4, 5, -5.75), color = INK },
 	},
 	Sandwich = {
 		{ size = v(3, 0.8, 3), at = v(0, 0.4, 0), color = rgb(215, 160, 90) },
@@ -272,15 +453,25 @@ function Models.build(kind: string): Built
 end
 
 -- Puts every part in place. swing says how far each limb is bent.
-function Models.pose(built: Built, root: CFrame, swing: (string) -> CFrame)
+-- Pass parts and frames to collect the moves for workspace:BulkMoveTo, which is much
+-- faster than moving parts one at a time.
+function Models.pose(built: Built, root: CFrame, swing: (string) -> CFrame, parts: { BasePart }?, frames: { CFrame }?)
+	local function put(p: BasePart, frame: CFrame)
+		if parts and frames then
+			table.insert(parts, p)
+			table.insert(frames, frame)
+		else
+			p.CFrame = frame
+		end
+	end
 	for _, p in built.loose do
-		p.CFrame = root * built.offsets[p]
+		put(p, root * built.offsets[p])
 	end
 	for name, limb in built.limbs do
 		local joint = CFrame.new(limb.joint)
 		local bent = root * joint * swing(name) * joint:Inverse()
 		for _, p in limb.parts do
-			p.CFrame = bent * built.offsets[p]
+			put(p, bent * built.offsets[p])
 		end
 	end
 end
@@ -401,8 +592,9 @@ function Reel.new(fight: number, random: () -> number): State
 	return { progress = 0, tension = 0.1, phase = "calm", left = calmTime(fight, random) }
 end
 
+-- grip: how fast tension builds (lower is better). power: reeling speed. Friends improve both.
 -- Moves the reel on by dt seconds. Returns "caught", "snapped" or nil.
-function Reel.step(state: State, dt: number, holding: boolean, weight: number, fight: number, random: () -> number): string?
+function Reel.step(state: State, dt: number, holding: boolean, weight: number, fight: number, random: () -> number, grip: number?, power: number?): string?
 	state.left -= dt
 	if state.left <= 0 then
 		if state.phase == "calm" then
@@ -416,8 +608,8 @@ function Reel.step(state: State, dt: number, holding: boolean, weight: number, f
 
 	local pulling = state.phase == "pull"
 	if holding then
-		state.tension += dt * (if pulling then 0.5 + 0.9 * fight else 0.18 + 0.1 * fight)
-		state.progress += dt / (2 + 0.7 * weight)
+		state.tension += dt * (if pulling then 0.5 + 0.9 * fight else 0.18 + 0.1 * fight) * (grip or 1)
+		state.progress += dt * (power or 1) / (2 + 0.7 * weight)
 	else
 		state.tension -= dt * (if pulling then 0.25 else 0.7)
 		state.progress -= dt * (if pulling then 0.03 * fight else 0.01)
@@ -453,7 +645,9 @@ return Reel
           <string name="Source"><![CDATA[-- Turns a normal character into a fish with human legs.
 local Models = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").Models)
 
-return function(character: Model)
+local Costume = {}
+
+function Costume.wear(character: Model)
 	local root = character:WaitForChild("HumanoidRootPart") :: BasePart
 	local humanoid = character:WaitForChild("Humanoid") :: Humanoid
 
@@ -506,47 +700,46 @@ return function(character: Model)
 	end
 	character.DescendantAdded:Connect(dress)
 end
+
+-- For catching everything.
+function Costume.crown(character: Model)
+	local root = character:FindFirstChild("HumanoidRootPart")
+	local fish = character:FindFirstChild("Fish")
+	if not fish or not root or not root:IsA("BasePart") or fish:FindFirstChild("Crown") then
+		return
+	end
+	local body = (fish :: Model).PrimaryPart :: BasePart
+	for i = -1, 1 do
+		local p = Instance.new("Part")
+		p.Name = "Crown"
+		p.Size = Vector3.new(0.7, if i == 0 then 1.8 else 1.3, 1.6)
+		p.Color = Color3.fromRGB(255, 200, 0)
+		p.Material = Enum.Material.Neon
+		p.CanCollide = false
+		p.Massless = true
+		p.CFrame = body.CFrame * CFrame.new(i * 0.75, 2.4, -1.4)
+		local weld = Instance.new("WeldConstraint")
+		weld.Part0 = root
+		weld.Part1 = p
+		weld.Parent = p
+		p.Parent = fish
+	end
+end
+
+return Costume
 ]]></string>
         </Properties>
       </Item>
-      <Item class="Script" referent="12">
+      <Item class="ModuleScript" referent="12">
         <Properties>
-          <string name="Name">Game</string>
-          <token name="RunContext">0</token>
-          <string name="Source"><![CDATA[-- Runs the fishing. The server decides what bites, how the reel goes and what you
--- caught. Clients only ever say "cast here", "hook" and "holding / not holding".
-local Players = game:GetService("Players")
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
-
-local Shared = ReplicatedStorage:WaitForChild("Shared")
-local Config = require(Shared.Config)
+          <string name="Name">Critters</string>
+          <string name="Source"><![CDATA[-- Anything catchable, on the beach or in a reef. Critters have no parts on the
+-- server, only attributes saying where they're walking. Each client draws its own.
+local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Catches = require(Shared.Catches)
 local Motion = require(Shared.Motion)
-local Reel = require(Shared.Reel)
-local World = require(script.Parent.World)
-local Costume = require(script.Parent.Costume)
-local Action = ReplicatedStorage:WaitForChild("Action") :: RemoteEvent
 
-local random = Random.new()
-local function roll(): number
-	return random:NextNumber()
-end
-local function now(): number
-	return workspace:GetServerTimeNow()
-end
-
-local preyFolder = Instance.new("Folder")
-preyFolder.Name = "Prey"
-preyFolder.Parent = workspace
-local lineFolder = Instance.new("Folder")
-lineFolder.Name = "Lines"
-lineFolder.Parent = workspace
-
----------------------------------------------------------------- things on the beach
-
--- Prey have no parts on the server, only attributes. Each client draws its own.
-type Prey = {
+export type Critter = {
 	info: Configuration,
 	kind: string,
 	catch: Catches.Catch,
@@ -556,36 +749,238 @@ type Prey = {
 	departed: number,
 	restUntil: number,
 	hunter: Player?, -- whoever is currently catching it
+	step: number, -- used by reef behaviors that happen in stages
 }
-local prey: { [Prey]: boolean } = {}
+
+local Critters = {}
 local nextId = 0
 
-local function beachSpot(): Vector3
+function Critters.now(): number
+	return workspace:GetServerTimeNow()
+end
+
+function Critters.position(c: Critter): Vector3
+	return Motion.walk(c.from, c.goal, c.speed, Critters.now() - c.departed)
+end
+
+-- Returns how long the trip takes.
+function Critters.send(c: Critter, goal: Vector3, speed: number): number
+	c.from = Critters.position(c)
+	c.goal = goal
+	c.speed = speed
+	c.departed = Critters.now()
+	c.info:SetAttribute("From", c.from)
+	c.info:SetAttribute("Goal", goal)
+	c.info:SetAttribute("Speed", speed)
+	c.info:SetAttribute("Departed", c.departed)
+	return if speed > 0 then (goal - c.from).Magnitude / speed else 0
+end
+
+function Critters.place(c: Critter, spot: Vector3)
+	c.from, c.goal = spot, spot
+end
+
+function Critters.new(folder: Instance, kind: string, spot: Vector3, state: string, owner: Player?): Critter
+	nextId += 1
+	local info = Instance.new("Configuration")
+	info.Name = tostring(nextId)
+	local c: Critter = {
+		info = info, kind = kind, catch = Catches.List[kind], from = spot, goal = spot, speed = 0,
+		departed = 0, restUntil = Critters.now() + math.random() * 2, hunter = nil, step = 0,
+	}
+	info:SetAttribute("Kind", kind)
+	info:SetAttribute("State", state)
+	info:SetAttribute("Owner", if owner then owner.UserId else nil)
+	info:SetAttribute("Born", Critters.now())
+	Critters.send(c, spot, 0)
+	info.Parent = folder
+	return c
+end
+
+return Critters
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="13">
+        <Properties>
+          <string name="Name">Data</string>
+          <string name="Source"><![CDATA[-- Loads and saves each player's coins, rod, collection and reef.
+local DataStoreService = game:GetService("DataStoreService")
+local Catches = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").Catches)
+local Config = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").Config)
+
+export type Profile = {
+	coins: number,
+	rod: number, -- 1 = starter, 2 = Big Rod
+	caught: { [string]: boolean }, -- every kind ever caught
+	reef: { [string]: number }, -- how many of each kind are kept
+	canSave: boolean,
+}
+
+local Data = {}
+
+local opened, store = pcall(function()
+	return DataStoreService:GetDataStore("FishGoHumaning_v1")
+end)
+
+local function try(action: () -> any): (boolean, any)
+	local ok, result
+	for attempt = 1, 3 do
+		ok, result = pcall(action)
+		if ok then
+			return true, result
+		end
+		if attempt < 3 then
+			task.wait(attempt)
+		end
+	end
+	return false, result
+end
+
+local function whole(value: any, most: number): number
+	if type(value) ~= "number" or value ~= value then
+		return 0
+	end
+	return math.clamp(math.floor(value), 0, most)
+end
+
+function Data.load(userId: number): Profile
+	local profile: Profile = { coins = 0, rod = 1, caught = {}, reef = {}, canSave = false }
+	if not opened then
+		return profile
+	end
+	local ok, saved = try(function()
+		return (store :: any):GetAsync("player_" .. userId)
+	end)
+	if not ok then
+		-- Never save after a failed load, or an empty profile could replace a real one.
+		warn("Couldn't load saved progress: " .. tostring(saved))
+		return profile
+	end
+	profile.canSave = true
+	if type(saved) == "table" then
+		profile.coins = whole(saved.coins, 1e9)
+		profile.rod = math.clamp(whole(saved.rod, 2), 1, 2)
+		local room = Config.ReefMax
+		for _, kind in Catches.Order do
+			if type(saved.caught) == "table" and saved.caught[kind] == true then
+				profile.caught[kind] = true
+			end
+			local kept = whole(if type(saved.reef) == "table" then saved.reef[kind] else 0, room)
+			if kept > 0 then
+				profile.reef[kind] = kept
+				room -= kept
+			end
+		end
+	end
+	return profile
+end
+
+function Data.save(userId: number, profile: Profile): boolean
+	if not opened or not profile.canSave then
+		return false
+	end
+	local copy = {
+		coins = profile.coins, rod = profile.rod,
+		caught = table.clone(profile.caught), reef = table.clone(profile.reef),
+	}
+	local ok, problem = try(function()
+		return (store :: any):SetAsync("player_" .. userId, copy)
+	end)
+	if not ok then
+		warn("Couldn't save progress: " .. tostring(problem))
+	end
+	return ok
+end
+
+return Data
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="Script" referent="14">
+        <Properties>
+          <string name="Name">Game</string>
+          <token name="RunContext">0</token>
+          <string name="Source"><![CDATA[-- Runs the game. The server decides what bites, how the reel goes, what you caught,
+-- and every coin. Clients only ever ask ("cast here", "hook", "sell this").
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared.Config)
+local Catches = require(Shared.Catches)
+local Motion = require(Shared.Motion)
+local Reel = require(Shared.Reel)
+local Costume = require(script.Parent.Costume)
+local Critters = require(script.Parent.Critters)
+local Data = require(script.Parent.Data)
+local Reefs = require(script.Parent.Reefs)
+local World = require(script.Parent.World)
+local Action = ReplicatedStorage:WaitForChild("Action") :: RemoteEvent
+
+type Critter = Critters.Critter
+local now = Critters.now
+local random = Random.new()
+local function roll(): number
+	return random:NextNumber()
+end
+
+local preyFolder = Instance.new("Folder")
+preyFolder.Name = "Prey"
+preyFolder.Parent = workspace
+local lineFolder = Instance.new("Folder")
+lineFolder.Name = "Lines"
+lineFolder.Parent = workspace
+
+---------------------------------------------------------------- players' stuff
+
+local profiles: { [Player]: Data.Profile } = {}
+
+local function total(counts: { [string]: any }): number
+	local sum = 0
+	for _, value in counts do
+		sum += if type(value) == "number" then value else 1
+	end
+	return sum
+end
+
+-- Copies a profile onto the player as attributes, which the client's screen reads.
+local function publish(player: Player)
+	local profile = profiles[player]
+	if not profile then
+		return
+	end
+	player:SetAttribute("Coins", profile.coins)
+	player:SetAttribute("Rod", profile.rod)
+	player:SetAttribute("Found", total(profile.caught))
+	player:SetAttribute("Kept", total(profile.reef))
+	player:SetAttribute("Saving", profile.canSave)
+	for _, kind in Catches.Order do
+		player:SetAttribute("Found" .. kind, profile.caught[kind] == true)
+		player:SetAttribute("Kept" .. kind, profile.reef[kind] or 0)
+	end
+	if total(profile.caught) == #Catches.Order and player.Character then
+		Costume.crown(player.Character)
+	end
+end
+
+---------------------------------------------------------------- the beach
+
+local prey: { [Critter]: boolean } = {}
+
+local function beachSpot(catch: Catches.Catch): Vector3
 	return Vector3.new(
 		random:NextNumber(-Config.HalfWidth + 15, Config.HalfWidth - 15),
 		Config.BeachY,
-		-random:NextNumber(12, Config.MaxCast)
+		-random:NextNumber(catch.near, catch.far)
 	)
 end
 
-local function preyPosition(p: Prey): Vector3
-	return Motion.walk(p.from, p.goal, p.speed, now() - p.departed)
-end
-
-local function sendTo(p: Prey, goal: Vector3, speed: number)
-	p.from = preyPosition(p)
-	p.goal = goal
-	p.speed = speed
-	p.departed = now()
-	p.info:SetAttribute("From", p.from)
-	p.info:SetAttribute("Goal", goal)
-	p.info:SetAttribute("Speed", speed)
-	p.info:SetAttribute("Departed", p.departed)
-end
-
 local function pickKind(): string
-	local huge = 0
+	local huge, here = 0, {}
 	for p in prey do
+		here[p.kind] = true
 		if p.catch.huge then
 			huge += 1
 		end
@@ -595,15 +990,22 @@ local function pickKind(): string
 	for _, catch in Catches.List do
 		sharing[catch.rarity] = (sharing[catch.rarity] or 0) + 1
 	end
-	local options, total = {}, 0
+	local options, sum = {}, 0
 	for kind, catch in Catches.List do
-		if not catch.huge or huge < Config.MaxHuge then
+		if not catch.huge or (huge < Config.MaxHuge and not here[kind]) then
 			local chance = Catches.Rarities[catch.rarity].chance / sharing[catch.rarity]
-			total += chance
+			-- Things somebody still needs turn up more, so the last few aren't a slog.
+			for _, profile in profiles do
+				if not profile.caught[kind] and not here[kind] then
+					chance *= 3
+					break
+				end
+			end
+			sum += chance
 			table.insert(options, { kind = kind, chance = chance })
 		end
 	end
-	local pick = roll() * total
+	local pick = roll() * sum
 	for _, option in options do
 		pick -= option.chance
 		if pick <= 0 then
@@ -614,48 +1016,35 @@ local function pickKind(): string
 end
 
 local function addPrey(kind: string)
-	nextId += 1
-	local spot = beachSpot()
-	local info = Instance.new("Configuration")
-	info.Name = tostring(nextId)
-	local p: Prey = {
-		info = info, kind = kind, catch = Catches.List[kind],
-		from = spot, goal = spot, speed = 0, departed = now(), restUntil = now() + roll() * 3, hunter = nil,
-	}
-	prey[p] = true
-	info:SetAttribute("Kind", kind)
-	info:SetAttribute("State", "roam")
-	sendTo(p, spot, 0)
-	info.Parent = preyFolder
+	prey[Critters.new(preyFolder, kind, beachSpot(Catches.List[kind]), "roam")] = true
 end
 
-local function removePrey(p: Prey)
+local function removePrey(p: Critter)
 	prey[p] = nil
 	p.info:Destroy()
 end
 
-local function release(p: Prey)
+local function release(p: Critter)
 	p.hunter = nil
 	p.info:SetAttribute("State", "roam")
-	-- Run away from the water, offended.
-	local here = preyPosition(p)
-	sendTo(p, Vector3.new(here.X, Config.BeachY, math.max(here.Z - 30, -Config.MaxCast)), 16)
-	p.restUntil = now() + 3
+	-- Run home, offended.
+	local here = Critters.position(p)
+	local inland = math.clamp(-here.Z + 30, p.catch.near, p.catch.far)
+	Critters.send(p, Vector3.new(here.X, Config.BeachY, -inland), 16)
+	p.restUntil = now() + 4
 end
 
 local function wander()
 	local time = now()
 	for p in prey do
 		if not p.hunter and time > p.restUntil then
-			local spot = beachSpot()
 			if p.catch.speed > 0 then
-				local here = preyPosition(p)
+				local here, spot = Critters.position(p), beachSpot(p.catch)
 				local offset = spot - here
 				if offset.Magnitude > 25 then
 					spot = here + offset.Unit * 25
 				end
-				sendTo(p, spot, p.catch.speed)
-				p.restUntil = time + (spot - here).Magnitude / p.catch.speed + 1 + roll() * 3
+				p.restUntil = time + Critters.send(p, spot, p.catch.speed) + 1 + roll() * 3
 			else
 				p.restUntil = math.huge
 			end
@@ -670,11 +1059,11 @@ type Line = {
 	state: string, -- idle, flying, waiting, lured, bite, reeling, landed
 	since: number,
 	lure: Vector3,
-	prey: Prey?,
+	prey: Critter?,
 	nibble: number,
 	holding: boolean,
 	reel: Reel.State?,
-	start: Vector3,
+	helping: Player?, -- whose huge catch this player is helping with
 }
 local lines: { [Player]: Line } = {}
 
@@ -708,37 +1097,65 @@ local function reset(line: Line, result: string)
 	setState(line, "idle")
 end
 
-local function nearestPrey(spot: Vector3, radius: number): Prey?
-	local best: Prey?, bestDistance = nil, radius
+-- The player has a catch in front of them: keep it or sell it.
+local function decide(player: Player, line: Line, keep: boolean)
+	local p, profile = line.prey, profiles[player]
+	if line.state ~= "landed" or not p or not profile then
+		return
+	end
+	if keep and total(profile.reef) >= Config.ReefMax then
+		keep = false
+	end
+	if keep then
+		profile.reef[p.kind] = (profile.reef[p.kind] or 0) + 1
+		Reefs.add(player, p.kind)
+	else
+		profile.coins += p.catch.value
+	end
+	removePrey(p)
+	line.prey = nil
+	reset(line, "")
+	publish(player)
+end
+
+local function nearestPrey(spot: Vector3, radius: number, reach: number): Critter?
+	local best: Critter?, bestDistance = nil, radius
 	for p in prey do
-		local distance = (preyPosition(p) - spot).Magnitude
-		if not p.hunter and distance <= bestDistance then
+		local at = Critters.position(p)
+		local distance = (at - spot).Magnitude
+		if not p.hunter and distance <= bestDistance and -at.Z <= reach + 4 then
 			best, bestDistance = p, distance
 		end
 	end
 	return best
 end
 
-local function lureIn(player: Player, line: Line, p: Prey)
-	p.hunter = player
-	line.prey = p
-	line.nibble = random:NextNumber(Config.NibbleMin, Config.NibbleMax)
-	p.info:SetAttribute("State", "lured")
-	sendTo(p, line.lure, Config.LureSpeed)
-	line.info:SetAttribute("Prey", p.info.Name)
-	setState(line, "lured")
+local function helpersOf(player: Player, root: BasePart): { Player }
+	local helpers = {}
+	for friend, line in lines do
+		if line.helping == player then
+			local friendRoot = rootOf(friend)
+			if friendRoot and line.state == "idle" and (friendRoot.Position - root.Position).Magnitude <= Config.HelpRange then
+				table.insert(helpers, friend)
+			else
+				line.helping = nil
+			end
+		end
+	end
+	return helpers
 end
 
 local function updateLine(player: Player, line: Line, dt: number)
 	if line.state == "idle" then
 		return
 	end
-	local root = rootOf(player)
-	if not root then
-		if line.state == "landed" and line.prey then
-			removePrey(line.prey)
-			line.prey = nil
+	local profile, root = profiles[player], rootOf(player)
+	if line.state == "landed" then
+		if now() - line.since > Config.ResultTime then
+			decide(player, line, true)
 		end
+		return
+	elseif not root then
 		reset(line, "")
 		return
 	end
@@ -750,13 +1167,19 @@ local function updateLine(player: Player, line: Line, dt: number)
 			setState(line, "waiting")
 		end
 	elseif line.state == "waiting" then
-		local found = nearestPrey(line.lure, if elapsed > Config.BoredTime then math.huge else Config.LureRadius)
+		local radius = if elapsed > Config.BoredTime then math.huge else Config.LureRadius
+		local found = nearestPrey(line.lure, radius, Config.MaxCast[profile.rod])
 		if found then
-			lureIn(player, line, found)
+			found.hunter = player
+			line.prey = found
+			line.nibble = random:NextNumber(Config.NibbleMin, Config.NibbleMax)
+			found.info:SetAttribute("State", "lured")
+			line.nibble += Critters.send(found, line.lure, Config.LureSpeed)
+			line.info:SetAttribute("Prey", found.info.Name)
+			setState(line, "lured")
 		end
 	elseif line.state == "lured" and p then
-		local walkTime = (p.goal - p.from).Magnitude / p.speed
-		if elapsed >= walkTime + line.nibble then
+		if elapsed >= line.nibble then
 			p.info:SetAttribute("State", "bite")
 			setState(line, "bite")
 		end
@@ -766,28 +1189,30 @@ local function updateLine(player: Player, line: Line, dt: number)
 		end
 	elseif line.state == "reeling" and p and line.reel then
 		local reel = line.reel
-		local outcome = Reel.step(reel, dt, line.holding, p.catch.weight, p.catch.fight, roll)
+		local helpers = if p.catch.huge then helpersOf(player, root) else {}
+		local grip = Config.RodGrip[profile.rod] * math.max(1 - 0.25 * #helpers, 0.4)
+		local outcome = Reel.step(reel, dt, line.holding, p.catch.weight, p.catch.fight, roll, grip, 1 + 0.5 * #helpers)
 		line.info:SetAttribute("Progress", reel.progress)
 		line.info:SetAttribute("Tension", reel.tension)
 		line.info:SetAttribute("Phase", reel.phase)
+		line.info:SetAttribute("Helpers", #helpers)
 		if outcome == "snapped" then
 			-- It scrambles back up from wherever it got to.
-			local spot = Motion.reelPath(line.start, root.Position, reel.progress)
-			p.from = Vector3.new(spot.X, Config.BeachY, math.min(spot.Z, -2))
-			p.goal = p.from
+			local spot = Motion.reelPath(line.lure, root.Position, reel.progress)
+			Critters.place(p, Vector3.new(spot.X, Config.BeachY, math.min(spot.Z, -2)))
 			reset(line, "snapped")
 		elseif outcome == "caught" then
 			p.info:SetAttribute("State", "landed")
-			local count = ((player:GetAttribute("Caught") or 0) :: number) + 1
-			player:SetAttribute("Caught", count)
+			line.info:SetAttribute("New", not profile.caught[p.kind])
+			profile.caught[p.kind] = true
+			for _, friend in helpers do
+				profiles[friend].coins += math.floor(p.catch.value * Config.HelpShare)
+				lines[friend].helping = nil
+				publish(friend)
+			end
 			setState(line, "landed")
+			publish(player)
 		end
-	elseif line.state == "landed" and elapsed > Config.ResultTime then
-		if p then
-			removePrey(p)
-			line.prey = nil
-		end
-		reset(line, "")
 	end
 end
 
@@ -797,52 +1222,118 @@ local function isNumber(value: unknown): boolean
 	return type(value) == "number" and value == value and math.abs(value) < 1e4
 end
 
-Action.OnServerEvent:Connect(function(player: Player, action: unknown, a: unknown, b: unknown)
-	local line = lines[player]
+local actions: { [string]: (Player, Line, Data.Profile, unknown, unknown) -> () } = {}
+
+function actions.cast(player, line, profile, a, b)
 	local root = rootOf(player)
-	if not line or not root then
+	if not root or line.state ~= "idle" or not isNumber(a) or not isNumber(b) then
 		return
 	end
-	if action == "cast" then
-		if line.state ~= "idle" or not isNumber(a) or not isNumber(b) then
-			return
+	local x = math.clamp(a :: number, root.Position.X - Config.SteerRange - 5, root.Position.X + Config.SteerRange + 5)
+	x = math.clamp(x, -Config.HalfWidth + 5, Config.HalfWidth - 5)
+	local distance = math.clamp(b :: number, Config.MinCast, Config.MaxCast[profile.rod])
+	line.helping = nil
+	line.lure = Vector3.new(x, Config.BeachY, -distance)
+	line.info:SetAttribute("Lure", line.lure)
+	line.info:SetAttribute("Result", "")
+	setState(line, "flying")
+end
+
+function actions.hook(_, line)
+	local p = line.prey
+	if line.state ~= "bite" or not p then
+		return
+	end
+	line.holding = true
+	line.reel = Reel.new(p.catch.fight, roll)
+	line.info:SetAttribute("Progress", 0)
+	line.info:SetAttribute("Tension", 0.1)
+	line.info:SetAttribute("Phase", "calm")
+	line.info:SetAttribute("Helpers", 0)
+	p.info:SetAttribute("State", "hooked")
+	setState(line, "reeling")
+end
+
+function actions.hold(_, line, _, on)
+	line.holding = on == true
+end
+
+-- userId: whose huge catch to help with, or nil to let go.
+function actions.help(player, line, _, userId)
+	line.helping = nil
+	if type(userId) == "number" and line.state == "idle" then
+		for friend, theirs in lines do
+			if friend ~= player and friend.UserId == userId and theirs.state == "reeling" then
+				line.helping = friend
+			end
 		end
-		local x = math.clamp(a :: number, root.Position.X - Config.SteerRange - 5, root.Position.X + Config.SteerRange + 5)
-		x = math.clamp(x, -Config.HalfWidth + 5, Config.HalfWidth - 5)
-		local distance = math.clamp(b :: number, Config.MinCast, Config.MaxCast)
-		line.lure = Vector3.new(x, Config.BeachY, -distance)
-		line.info:SetAttribute("Lure", line.lure)
-		line.info:SetAttribute("Result", "")
-		setState(line, "flying")
-	elseif action == "hook" then
-		local p = line.prey
-		if line.state ~= "bite" or not p then
-			return
-		end
-		line.start = line.lure
-		line.holding = true
-		line.reel = Reel.new(p.catch.fight, roll)
-		line.info:SetAttribute("Progress", 0)
-		line.info:SetAttribute("Tension", 0.1)
-		line.info:SetAttribute("Phase", "calm")
-		p.info:SetAttribute("State", "hooked")
-		setState(line, "reeling")
-	elseif action == "hold" then
-		line.holding = a == true
+	end
+end
+
+function actions.keep(player, line)
+	decide(player, line, true)
+end
+
+function actions.sell(player, line)
+	decide(player, line, false)
+end
+
+function actions.sellKept(player, _, profile, kind)
+	local catch = if type(kind) == "string" then Catches.List[kind] else nil
+	if not catch or (profile.reef[kind :: string] or 0) < 1 then
+		return
+	end
+	local left = profile.reef[kind :: string] - 1
+	profile.reef[kind :: string] = if left > 0 then left else nil
+	profile.coins += catch.value
+	Reefs.remove(player, kind :: string)
+	publish(player)
+end
+
+function actions.buyRod(player, _, profile)
+	if profile.rod == 1 and profile.coins >= Config.RodPrice then
+		profile.coins -= Config.RodPrice
+		profile.rod = 2
+		publish(player)
+	end
+end
+
+Action.OnServerEvent:Connect(function(player: Player, action: unknown, a: unknown, b: unknown)
+	local line, profile = lines[player], profiles[player]
+	local handler = if type(action) == "string" then actions[action] else nil
+	if line and profile and handler then
+		handler(player, line, profile, a, b)
 	end
 end)
 
----------------------------------------------------------------- start
+---------------------------------------------------------------- joining and leaving
 
-World.build()
-for _ = 1, Config.PreyCount do
-	addPrey(pickKind())
+local joined: { [Player]: boolean } = {}
+local savesLeft = 0
+
+local function dress(player: Player, character: Model)
+	Costume.wear(character)
+	task.wait() -- let Roblox finish its own spawn placement first
+	local spot = Reefs.spawnPoint(player)
+	if spot then
+		character:PivotTo(CFrame.new(spot))
+	end
+	publish(player)
 end
 
 local function addPlayer(player: Player)
-	if lines[player] then
+	if joined[player] then
 		return
 	end
+	joined[player] = true
+	local profile = Data.load(player.UserId)
+	if not joined[player] then
+		return -- left while loading
+	end
+	profiles[player] = profile
+	Reefs.open(player, profile.reef)
+	publish(player)
+
 	local info = Instance.new("Configuration")
 	info.Name = tostring(player.UserId)
 	info:SetAttribute("State", "idle")
@@ -852,31 +1343,65 @@ local function addPlayer(player: Player)
 	info.Parent = lineFolder
 	lines[player] = {
 		info = info, state = "idle", since = now(), lure = Vector3.zero, prey = nil,
-		nibble = 0, holding = false, reel = nil, start = Vector3.zero,
+		nibble = 0, holding = false, reel = nil, helping = nil,
 	}
-	player.CharacterAdded:Connect(Costume)
+	player.CharacterAdded:Connect(function(character)
+		dress(player, character)
+	end)
 	if player.Character then
-		task.spawn(Costume, player.Character)
+		task.spawn(dress, player, player.Character)
 	end
 end
 
-Players.PlayerAdded:Connect(addPlayer)
-for _, player in Players:GetPlayers() do
-	addPlayer(player)
-end
-Players.PlayerRemoving:Connect(function(player)
-	local line = lines[player]
+local function removePlayer(player: Player)
+	joined[player] = nil
+	local line, profile = lines[player], profiles[player]
 	if line then
+		decide(player, line, true) -- don't lose a catch you hadn't chosen for yet
 		if line.prey then
 			release(line.prey)
 		end
 		line.info:Destroy()
 		lines[player] = nil
 	end
+	Reefs.close(player)
+	if profile then
+		profiles[player] = nil
+		savesLeft += 1
+		Data.save(player.UserId, profile)
+		savesLeft -= 1
+	end
+end
+
+World.build()
+Reefs.build(preyFolder)
+Players.PlayerAdded:Connect(addPlayer)
+for _, player in Players:GetPlayers() do
+	task.spawn(addPlayer, player)
+end
+Players.PlayerRemoving:Connect(removePlayer)
+
+-- When the server shuts down (including pressing Stop in Studio), finish saving first.
+game:BindToClose(function()
+	for player in table.clone(profiles) do
+		task.spawn(removePlayer, player)
+	end
+	local started = os.clock()
+	while savesLeft > 0 and os.clock() - started < 20 do
+		task.wait(0.1)
+	end
 end)
 
+---------------------------------------------------------------- every frame
+
+for _ = 1, Config.PreyCount do
+	addPrey(pickKind())
+end
+
+local nextSave = os.clock() + 60
 RunService.Heartbeat:Connect(function(dt)
 	wander()
+	Reefs.update()
 	for player, line in lines do
 		updateLine(player, line, math.min(dt, 0.1))
 	end
@@ -887,11 +1412,222 @@ RunService.Heartbeat:Connect(function(dt)
 	if count < Config.PreyCount then
 		addPrey(pickKind())
 	end
+	if os.clock() > nextSave then
+		nextSave = os.clock() + 60
+		for player, profile in profiles do
+			task.spawn(Data.save, player.UserId, profile)
+		end
+	end
 end)
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="13">
+      <Item class="ModuleScript" referent="15">
+        <Properties>
+          <string name="Name">Reefs</string>
+          <string name="Source"><![CDATA[-- One reef per player, and what the things living in it get up to.
+local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+local Config = require(Shared.Config)
+local Critters = require(script.Parent.Critters)
+
+export type Reef = { plot: number, owner: Player, x: number, critters: { Critters.Critter } }
+
+local Reefs = {}
+local reefs: { [Player]: Reef } = {}
+local signs: { TextLabel } = {}
+local folder: Instance
+local FLOOR = 0.3
+
+local function plotX(plot: number): number
+	return (plot - (Config.Plots + 1) / 2) * Config.PlotSpacing
+end
+
+function Reefs.build(preyFolder: Instance)
+	folder = preyFolder
+	for plot = 1, Config.Plots do
+		local depth = Config.ReefBack - Config.ReefFront
+		local floor = Instance.new("Part")
+		floor.Name = "Reef"
+		floor.Anchored = true
+		floor.Size = Vector3.new(Config.PlotWidth, FLOOR, depth)
+		floor.Position = Vector3.new(plotX(plot), FLOOR / 2, Config.ReefFront + depth / 2)
+		floor.Color = Color3.fromHSV((plot - 1) / Config.Plots, 0.35, 0.95)
+		floor.TopSurface = Enum.SurfaceType.Smooth
+		floor.Parent = workspace
+
+		local board = Instance.new("Part")
+		board.Name = "ReefSign"
+		board.Anchored = true
+		board.CanCollide = false
+		board.Size = Vector3.new(16, 3, 0.5)
+		board.Position = Vector3.new(plotX(plot), 13, Config.ReefFront)
+		board.Color = Color3.fromRGB(105, 64, 40)
+		board.Parent = workspace
+		local gui = Instance.new("SurfaceGui")
+		gui.Face = Enum.NormalId.Front
+		gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+		gui.PixelsPerStud = 25
+		gui.Parent = board
+		local label = Instance.new("TextLabel")
+		label.Size = UDim2.fromScale(1, 1)
+		label.BackgroundTransparency = 1
+		label.Font = Enum.Font.Cartoon
+		label.TextScaled = true
+		label.TextColor3 = Color3.fromRGB(242, 243, 243)
+		label.Text = "Empty reef"
+		label.Parent = gui
+		signs[plot] = label
+	end
+end
+
+function Reefs.spawnPoint(player: Player): Vector3?
+	local reef = reefs[player]
+	return if reef then Vector3.new(reef.x, 4, 40) else nil
+end
+
+local function spotIn(reef: Reef, height: number?): Vector3
+	local side = Config.PlotWidth / 2 - 4
+	return Vector3.new(
+		reef.x + (math.random() * 2 - 1) * side,
+		FLOOR + (height or 0),
+		Config.ReefFront + 5 + math.random() * (Config.ReefBack - Config.ReefFront - 10)
+	)
+end
+
+function Reefs.add(player: Player, kind: string)
+	local reef = reefs[player]
+	if reef then
+		table.insert(reef.critters, Critters.new(folder, kind, spotIn(reef), "reef", player))
+	end
+end
+
+function Reefs.remove(player: Player, kind: string)
+	local reef = reefs[player]
+	if not reef then
+		return
+	end
+	for i, c in reef.critters do
+		if c.kind == kind then
+			c.info:Destroy()
+			table.remove(reef.critters, i)
+			return
+		end
+	end
+end
+
+function Reefs.open(player: Player, kept: { [string]: number })
+	local taken = {}
+	for _, reef in reefs do
+		taken[reef.plot] = true
+	end
+	local plot = 1
+	for i, option in { 3, 4, 2, 5, 1, 6 } do
+		if not taken[option] then
+			plot = option
+			break
+		end
+	end
+	reefs[player] = { plot = plot, owner = player, x = plotX(plot), critters = {} }
+	signs[plot].Text = player.DisplayName .. "'s reef"
+	for kind, count in kept do
+		for _ = 1, count do
+			Reefs.add(player, kind)
+		end
+	end
+end
+
+function Reefs.close(player: Player)
+	local reef = reefs[player]
+	if reef then
+		for _, c in reef.critters do
+			c.info:Destroy()
+		end
+		signs[reef.plot].Text = "Empty reef"
+		reefs[player] = nil
+	end
+end
+
+---------------------------------------------------------------- behaviors
+
+-- Where the owner is, if they're standing in their own reef.
+local function visitor(reef: Reef): Vector3?
+	local character = reef.owner.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if root and root:IsA("BasePart") then
+		local at = root.Position
+		if math.abs(at.X - reef.x) < Config.PlotWidth / 2 and at.Z > Config.ReefFront - 4 then
+			return Vector3.new(at.X, FLOOR, at.Z)
+		end
+	end
+	return nil
+end
+
+-- Each behavior sends the critter somewhere and returns how long until its next idea.
+local behaviors: { [string]: (Critters.Critter, Reef) -> number } = {}
+
+local function roam(speed: number, rest: number, height: number?): (Critters.Critter, Reef) -> number
+	return function(c, reef)
+		local up = if height then 5 + math.random() * height else 0
+		return Critters.send(c, spotIn(reef, up), speed) + math.random() * rest
+	end
+end
+
+behaviors.Wander = roam(3, 4)
+behaviors.Zoomies = roam(34, 0.3)
+behaviors.Fly = roam(13, 1, 8)
+behaviors.Roll = roam(14, 1)
+behaviors.Panic = roam(18, 0.1)
+behaviors.Hop = roam(6, 2)
+behaviors.Drag = roam(20, 0.5)
+behaviors.Stomp = roam(4, 3)
+behaviors.Bow = roam(5, 5)
+
+local function follow(speed: number): (Critters.Critter, Reef) -> number
+	return function(c, reef)
+		local target = visitor(reef)
+		if target then
+			Critters.send(c, target, speed)
+			return 0.4
+		end
+		return Critters.send(c, spotIn(reef), 4) + math.random() * 3
+	end
+end
+behaviors.Chase = follow(13)
+behaviors.Rescue = follow(11)
+
+-- Runs to the cliff, climbs, nearly makes it, falls off, trudges home. Every time.
+behaviors.Escape = function(c, reef)
+	c.step = c.step % 5 + 1
+	local here = Critters.position(c)
+	if c.step == 1 then
+		return Critters.send(c, Vector3.new(reef.x - 14, 0, 2), 20)
+	elseif c.step == 2 then
+		return Critters.send(c, Vector3.new(here.X, Config.WaterY - 4, 2), 5) + 0.6
+	elseif c.step == 3 then
+		return Critters.send(c, Vector3.new(here.X, 0, 3), 45) + 2
+	elseif c.step == 4 then
+		return Critters.send(c, spotIn(reef), 5)
+	end
+	return 4 + math.random() * 8 -- thinking up the next attempt
+end
+
+function Reefs.update()
+	local now = Critters.now()
+	for _, reef in reefs do
+		for _, c in reef.critters do
+			local behavior = behaviors[c.catch.behavior]
+			if behavior and now >= c.restUntil then
+				c.restUntil = now + math.max(behavior(c, reef), 0.2)
+			end
+		end
+	end
+end
+
+return Reefs
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="16">
         <Properties>
           <string name="Name">World</string>
           <string name="Source"><![CDATA[-- Builds the beach, the sea and the sea floor.
@@ -949,15 +1685,18 @@ function World.build()
 		towel.Orientation = Vector3.new(0, random:NextNumber(0, 360), 0)
 	end
 
-	-- Coral and rocks. No collision, so they never get in the way.
-	for _ = 1, 45 do
-		local height = random:NextNumber(2, 9)
-		local coral = block(Vector3.new(2, height, 2),
-			Vector3.new(random:NextNumber(-115, 115), height / 2, random:NextNumber(30, 115)),
-			Color3.fromHSV(random:NextNumber(), 0.65, 0.95))
-		coral.CanCollide = false
-		local arm = block(Vector3.new(4, 1.4, 1.4), coral.Position + Vector3.new(1.5, height * 0.2, 0), coral.Color)
-		arm.CanCollide = false
+	-- Coral between the reefs. No collision, so it never gets in the way.
+	for i = 0, Config.Plots do
+		for _ = 1, 7 do
+			local height = random:NextNumber(2, 9)
+			local x = (i - Config.Plots / 2) * Config.PlotSpacing + random:NextNumber(-1.5, 1.5)
+			local coral = block(Vector3.new(2, height, 2),
+				Vector3.new(math.clamp(x, -W / 2 + 2, W / 2 - 2), height / 2, random:NextNumber(Config.ReefFront + 2, 114)),
+				Color3.fromHSV(random:NextNumber(), 0.65, 0.95))
+			coral.CanCollide = false
+			local arm = block(Vector3.new(4, 1.4, 1.4), coral.Position + Vector3.new(0, height * 0.2, 0), coral.Color)
+			arm.CanCollide = false
+		end
 	end
 
 	-- Invisible walls and a lid, so nobody gets dragged out of the sea.
@@ -974,7 +1713,7 @@ function World.build()
 	local spawnPad = Instance.new("SpawnLocation")
 	spawnPad.Anchored = true
 	spawnPad.Size = Vector3.new(12, 0.4, 12)
-	spawnPad.Position = Vector3.new(0, 0.2, 24)
+	spawnPad.Position = Vector3.new(0, 0.2, 40)
 	spawnPad.Color = Color3.fromRGB(13, 105, 172)
 	spawnPad.TopSurface = Enum.SurfaceType.Smooth
 	spawnPad.Duration = 0
@@ -989,7 +1728,7 @@ return World
       </Item>
     </Item>
   </Item>
-  <Item class="StarterPlayer" referent="14">
+  <Item class="StarterPlayer" referent="17">
     <Properties>
       <string name="Name">StarterPlayer</string>
       <float name="CharacterJumpHeight">12</float>
@@ -997,14 +1736,18 @@ return World
       <float name="CharacterWalkSpeed">18</float>
       <bool name="LoadCharacterAppearance">false</bool>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="15">
+    <Item class="StarterPlayerScripts" referent="18">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="LocalScript" referent="16">
+      <Item class="Folder" referent="19">
         <Properties>
           <string name="Name">Client</string>
-          <string name="Source"><![CDATA[-- Input, camera, screen, and drawing everything on the beach.
+        </Properties>
+        <Item class="LocalScript" referent="20">
+          <Properties>
+            <string name="Name">Client</string>
+            <string name="Source"><![CDATA[-- Input, camera, screen, and drawing everything on the beach.
 local ContextActionService = game:GetService("ContextActionService")
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
@@ -1018,6 +1761,7 @@ local Config = require(Shared:WaitForChild("Config"))
 local Catches = require(Shared:WaitForChild("Catches"))
 local Models = require(Shared:WaitForChild("Models"))
 local Motion = require(Shared:WaitForChild("Motion"))
+local Menu = require(script.Parent:WaitForChild("Menu"))
 local Action = ReplicatedStorage:WaitForChild("Action") :: RemoteEvent
 
 local player = Players.LocalPlayer
@@ -1055,6 +1799,7 @@ end
 local gui = Instance.new("ScreenGui")
 gui.Name = "Fishing"
 gui.ResetOnSpawn = false
+gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 gui.Parent = player:WaitForChild("PlayerGui")
 
 local function box(class: string, parent: Instance, size: UDim2, position: UDim2, color: Color3): any
@@ -1075,13 +1820,13 @@ local function box(class: string, parent: Instance, size: UDim2, position: UDim2
 	return item
 end
 
-local message = box("TextLabel", gui, UDim2.fromOffset(700, 60), UDim2.new(0.5, 0, 0, 50), INK)
+local message = box("TextLabel", gui, UDim2.fromOffset(700, 60), UDim2.new(0.5, 0, 0, 105), INK)
 message.BackgroundTransparency = 1
 message.BorderSizePixel = 0
 message.TextStrokeTransparency = 0
 message.TextSize = 44
 
-local panel = box("Frame", gui, UDim2.fromOffset(440, 84), UDim2.new(0.5, 0, 0, 120), INK)
+local panel = box("Frame", gui, UDim2.fromOffset(440, 84), UDim2.new(0.5, 0, 0, 170), INK)
 local function bar(y: number, name: string): (Frame, TextLabel)
 	local back = box("Frame", panel, UDim2.fromOffset(420, 30), UDim2.new(0.5, 0, 0, y), Color3.fromRGB(60, 75, 90))
 	back.BorderSizePixel = 0
@@ -1100,7 +1845,7 @@ local tensionFill, tensionLabel = bar(8, "LINE")
 local progressFill, progressLabel = bar(46, "DISTANCE")
 progressFill.BackgroundColor3 = Color3.fromRGB(13, 105, 172)
 
-local card = box("TextLabel", gui, UDim2.fromOffset(460, 130), UDim2.new(0.5, 0, 0, 90), WHITE)
+local card = box("TextLabel", gui, UDim2.fromOffset(460, 130), UDim2.new(0.5, 0, 0, 115), WHITE)
 card.TextColor3 = INK
 card.TextSize = 32
 card.Visible = false
@@ -1125,6 +1870,7 @@ end
 
 -- Shrink everything together on small screens.
 local scales: { UIScale } = {}
+Menu.create(gui, box)
 for _, item in { message, panel, card, button } do
 	local scale = Instance.new("UIScale")
 	scale.Parent = item
@@ -1139,23 +1885,53 @@ local chargeStart = 0
 local aimX = 0
 local castSentAt = 0
 
+local function maxCast(): number
+	return Config.MaxCast[(player:GetAttribute("Rod") or 1) :: number]
+end
+
+-- A nearby friend who's fighting something huge.
+local function friendInNeed(): number?
+	local root = rootOf(player)
+	for _, info in lineFolder:GetChildren() do
+		if root and info ~= myLine and info:GetAttribute("State") == "reeling" then
+			local friend = Players:GetPlayerByUserId(tonumber(info.Name) or 0)
+			local theirRoot = friend and rootOf(friend)
+			local critter = preyFolder:FindFirstChild(tostring(info:GetAttribute("Prey")))
+			local catch = critter and Catches.List[critter:GetAttribute("Kind") :: string]
+			if theirRoot and catch and catch.huge
+				and (theirRoot.Position - root.Position).Magnitude < Config.HelpRange - 2 then
+				return tonumber(info.Name)
+			end
+		end
+	end
+	return nil
+end
+
+local helping: number? = nil
+local watching: Instance?, watchUntil = nil, 0 -- a new arrival in your reef
+
 local function charge(): number -- slides out and back, 0 to 1 to 0
 	local t = (os.clock() - chargeStart) / Config.ChargeTime
 	return 1 - math.abs((t % 2) - 1)
 end
 
 local function aimSpot(): Vector3
-	return Vector3.new(aimX, Config.BeachY, -(Config.MinCast + charge() * (Config.MaxCast - Config.MinCast)))
+	return Vector3.new(aimX, Config.BeachY, -(Config.MinCast + charge() * (maxCast() - Config.MinCast)))
 end
 
 local function press()
-	if down then
+	if down or Menu.isOpen() then
 		return
 	end
 	down = true
+	watching = nil
 	local state = myLine:GetAttribute("State")
 	local root = rootOf(player)
-	if state == "idle" and root and os.clock() - castSentAt > 0.5 then
+	local friend = if state == "idle" then friendInNeed() else nil
+	if friend then
+		helping = friend
+		Action:FireServer("help", friend)
+	elseif state == "idle" and root and os.clock() - castSentAt > 0.5 then
 		charging = true
 		chargeStart = os.clock()
 		aimX = root.Position.X
@@ -1172,7 +1948,10 @@ local function letGo()
 		return
 	end
 	down = false
-	if charging then
+	if helping then
+		helping = nil
+		Action:FireServer("help", nil)
+	elseif charging then
 		charging = false
 		castSentAt = os.clock()
 		local spot = aimSpot()
@@ -1182,6 +1961,33 @@ local function letGo()
 		Action:FireServer("hold", false)
 	end
 end
+
+-- Keep or sell. The short wait stops a leftover reeling press from choosing for you.
+local landedAt = 0
+local function choose(action: string)
+	if myLine:GetAttribute("State") == "landed" and os.clock() - landedAt > 0.6 and not Menu.isOpen() then
+		Action:FireServer(action)
+	end
+end
+ContextActionService:BindAction("Keep", function(_, state)
+	if state == Enum.UserInputState.Begin then
+		choose("keep")
+	end
+	return Enum.ContextActionResult.Pass
+end, false, Enum.KeyCode.K, Enum.KeyCode.ButtonX)
+ContextActionService:BindAction("Sell", function(_, state)
+	if state == Enum.UserInputState.Begin then
+		choose("sell")
+	end
+	return Enum.ContextActionResult.Pass
+end, false, Enum.KeyCode.L, Enum.KeyCode.ButtonB)
+ContextActionService:BindAction("Catches", function(_, state)
+	if state == Enum.UserInputState.Begin then
+		Menu.gamepad = string.find(UserInputService:GetLastInputType().Name, "Gamepad") ~= nil
+		Menu.toggle()
+	end
+	return Enum.ContextActionResult.Pass
+end, false, Enum.KeyCode.C, Enum.KeyCode.ButtonY)
 
 local holdingInput: InputObject? = nil
 ContextActionService:BindAction("Fish", function(_, state, input)
@@ -1220,6 +2026,9 @@ type Actor = {
 	yaw: number,
 	seed: number,
 	ragdolled: boolean,
+	posed: boolean,
+	nextChat: number,
+	touched: number, -- when it last bonked, launched or grabbed you
 }
 local actors: { [string]: Actor } = {}
 
@@ -1239,8 +2048,9 @@ local function addActor(info: Instance)
 
 	local billboard = Instance.new("BillboardGui")
 	billboard.Size = UDim2.fromOffset(280, 40)
-	billboard.StudsOffsetWorldSpace = Vector3.new(0, if catch.huge then 9 else 5, 0)
+	billboard.StudsOffsetWorldSpace = Vector3.new(0, if catch.huge then 10 else 5, 0)
 	billboard.AlwaysOnTop = true
+	billboard.MaxDistance = 150
 	billboard.Adornee = built.body
 	billboard.Parent = built.model
 	local bubble = box("TextLabel", billboard, UDim2.fromScale(1, 1), UDim2.fromScale(0.5, 0), WHITE)
@@ -1250,9 +2060,15 @@ local function addActor(info: Instance)
 	local actor: Actor = {
 		info = info, kind = kind, built = built, bubble = bubble, sayUntil = 0,
 		place = info:GetAttribute("From") :: Vector3, yaw = math.random() * 6,
-		seed = math.random() * 10, ragdolled = false,
+		seed = math.random() * 10, ragdolled = false, posed = false,
+		nextChat = os.clock() + math.random() * 15, touched = 0,
 	}
 	actors[info.Name] = actor
+	-- Show off something you just kept. (Not when your whole reef loads in.)
+	if info:GetAttribute("Owner") == player.UserId and myLine:GetAttribute("State") == "landed" then
+		watching, watchUntil = info, os.clock() + 3
+		speak(actor, catch.says.reef)
+	end
 	info:GetAttributeChangedSignal("State"):Connect(function()
 		local state = info:GetAttribute("State")
 		if state == "lured" then
@@ -1263,11 +2079,13 @@ local function addActor(info: Instance)
 			speak(actor, catch.says.land)
 			actor.ragdolled = true
 			-- Stand it up clear of the sea floor first so nothing starts stuck in the ground.
-			local lift = Vector3.new(0, if catch.huge then 5 else 2, 0)
-			Models.pose(built, CFrame.new(actor.place + lift), function()
+			-- Huge things land further off, so a house doesn't drop on your head.
+			local lift = if catch.huge then Vector3.new(0, 5, -9) else Vector3.new(0, 2, 0)
+			local spot = actor.place + lift
+			Models.pose(built, CFrame.new(spot.X, spot.Y, math.max(spot.Z, 11)), function()
 				return CFrame.identity
 			end)
-			Models.ragdoll(built, Vector3.new(math.random(-8, 8), 22, 14))
+			Models.ragdoll(built, if catch.huge then Vector3.new(0, 15, 2) else Vector3.new(math.random(-8, 8), 22, 14))
 			play("splat.wav", if catch.huge then 0.6 else 1)
 		end
 	end)
@@ -1320,6 +2138,9 @@ lineFolder.ChildRemoved:Connect(function(info)
 	end
 end)
 
+-- Every move this frame, done in one go at the end.
+local movedParts: { BasePart }, movedFrames: { CFrame } = {}, {}
+
 local AWAY = CFrame.new(0, -200, 0)
 local function still(): CFrame
 	return CFrame.identity
@@ -1338,7 +2159,7 @@ local function drawLine(info: Instance, dt: number)
 	if not root or state == "idle" or state == "landed" then
 		tackle.progress = 0
 		tackle.upper.CFrame, tackle.lower.CFrame = AWAY, AWAY
-		Models.pose(tackle.sandwich, AWAY, still)
+		Models.pose(tackle.sandwich, AWAY, still, movedParts, movedFrames)
 		return
 	end
 
@@ -1372,7 +2193,7 @@ local function drawLine(info: Instance, dt: number)
 		tackle.upper.CFrame = AWAY
 	end
 	local spin = if state == "flying" then CFrame.Angles(os.clock() * 9, os.clock() * 5, 0) else CFrame.identity
-	Models.pose(tackle.sandwich, if state == "reeling" then AWAY else CFrame.new(hook) * spin, still)
+	Models.pose(tackle.sandwich, if state == "reeling" then AWAY else CFrame.new(hook) * spin, still, movedParts, movedFrames)
 
 	-- Whatever's on the hook goes where the hook goes.
 	local caught = actors[tostring(info:GetAttribute("Prey"))]
@@ -1390,6 +2211,20 @@ local function drawActor(actor: Actor, dt: number)
 	local state = info:GetAttribute("State")
 	local clock = os.clock() + actor.seed
 	local catch = Catches.List[actor.kind]
+	local inReef = state == "reef"
+	local behavior = if inReef then catch.behavior else ""
+	if inReef then
+		local distance = (workspace.CurrentCamera.CFrame.Position - actor.place).Magnitude
+		if distance > 220 and actor.posed then
+			return -- too far away to see
+		end
+		if os.clock() > actor.nextChat then
+			actor.nextChat = os.clock() + 10 + math.random() * 20
+			if distance < 90 then
+				speak(actor, catch.says.reef)
+			end
+		end
+	end
 	local root: CFrame
 	local swing: (string) -> CFrame
 
@@ -1410,25 +2245,88 @@ local function drawActor(actor: Actor, dt: number)
 		actor.place = place
 		local toGo = goal - place
 		local walking = toGo.Magnitude > 0.1 and speed > 0
-		if walking then
+		if walking and math.abs(toGo.X) + math.abs(toGo.Z) > 0.05 then
 			local yaw = math.atan2(-toGo.X, -toGo.Z)
 			local turn = (yaw - actor.yaw + math.pi) % (2 * math.pi) - math.pi
 			actor.yaw += turn * (1 - math.exp(-10 * dt))
 		end
 		-- Things that can't walk hop instead.
-		local hop = if walking and catch.speed == 0 then math.abs(math.sin(clock * 9)) * 2 else 0
+		local hop = if walking and catch.speed == 0 then math.abs(math.sin(clock * (if behavior == "Stomp" then 5 else 9))) * 2 else 0
 		local munch = if state == "bite" then math.sin(clock * 30) * 0.15 else 0
 		root = CFrame.new(place + Vector3.new(0, hop, 0)) * CFrame.Angles(0, actor.yaw, 0) * CFrame.Angles(munch, 0, 0)
+		if behavior == "Nap" then
+			root = CFrame.new(place + Vector3.new(0, 0.6, 0)) * CFrame.Angles(0, actor.yaw, 0) * CFrame.Angles(math.pi / 2, 0, 0)
+		elseif behavior == "Roll" and walking then
+			root *= CFrame.Angles(0, math.sin(clock * 6) * 0.5, math.sin(clock * 11) * 0.12)
+		elseif behavior == "Escape" and place.Y > 1 then
+			root = CFrame.new(place) -- climbing: face the cliff
+		end
 		local stride = if walking then math.min(speed, 12) else 0
 		swing = function(limb)
 			if limb == "Head" or limb == "Neck" then
 				return CFrame.Angles(if state == "bite" then -0.6 else math.sin(clock * 2) * 0.06, 0, 0)
 			end
+			if limb == "LeftWing" or limb == "RightWing" then
+				local flap = if place.Y > 1 and inReef then math.sin(clock * 16) * 0.8 else math.sin(clock * 2) * 0.05
+				return CFrame.Angles(0, 0, if limb == "LeftWing" then -flap else flap)
+			elseif limb == "Door" or limb == "Stop" then
+				return CFrame.Angles(0, if inReef then math.max(0, math.sin(clock * 1.3)) * 1.4 else 0, 0)
+			elseif limb == "Tail" then
+				return CFrame.Angles(0, math.sin(clock * (if actor.kind == "Dog" then 18 else 2)) * 0.5, 0)
+			elseif behavior == "Bow" and not walking and (limb == "LeftArm" or limb == "RightArm") then
+				return CFrame.Angles(2.2 + math.sin(clock * 3) * 0.7, 0, 0) -- praise the fish
+			elseif behavior == "Panic" and (limb == "LeftArm" or limb == "RightArm") then
+				return CFrame.Angles(3 + math.sin(clock * 20) * 0.4, 0, 0)
+			end
 			local side = if limb == "LeftArm" or limb == "RightLeg" then 1 else -1
 			return CFrame.Angles(side * math.sin(clock * (3 + stride * 0.6)) * stride * 0.07, 0, 0)
 		end
 	end
-	Models.pose(actor.built, root, swing)
+	Models.pose(actor.built, root, swing, movedParts, movedFrames)
+	actor.posed = true
+end
+
+-- Some things in your reef do things to YOU. It's your own fish, so your device moves it.
+local draggedBy: Actor?, dragUntil = nil, 0
+local function getBothered(root: BasePart, state: any)
+	local dragger = draggedBy
+	if dragger and dragger.built.model.Parent and os.clock() < dragUntil then
+		local pull = dragger.place + Vector3.new(0, 4, 0) - root.Position
+		if pull.Magnitude > 7 then
+			root.AssemblyLinearVelocity = pull.Unit * math.min(pull.Magnitude * 3, 45)
+		end
+		return
+	end
+	draggedBy = nil
+	if state ~= "idle" or charging then
+		return -- never while you're busy fishing
+	end
+	for _, actor in actors do
+		if actor.info:GetAttribute("State") == "reef" and os.clock() - actor.touched > 3 then
+			local away = root.Position - actor.place
+			local flat = Vector3.new(away.X, 0, away.Z)
+			local out = if flat.Magnitude > 0.1 then flat.Unit else Vector3.new(0, 0, -1)
+			local behavior = Catches.List[actor.kind].behavior
+			if behavior == "Chase" and away.Magnitude < 5 then
+				actor.touched = os.clock()
+				speak(actor, "BONK")
+				play("swordslash.wav", 0.6)
+				root.AssemblyLinearVelocity = out * 70 + Vector3.new(0, 45, 0)
+			elseif behavior == "Rescue" and away.Magnitude < 5 then
+				actor.touched = os.clock() + 2
+				speak(actor, "I'VE GOT YOU!!")
+				root.AssemblyLinearVelocity = Vector3.new(0, 80, 0)
+			elseif behavior == "Stomp" and flat.Magnitude < 12 and away.Y < 6 then
+				actor.touched = os.clock()
+				play("splat.wav", 0.5)
+				root.AssemblyLinearVelocity = out * 40 + Vector3.new(0, 60, 0)
+			elseif behavior == "Drag" and flat.Magnitude < 10 then
+				actor.touched = os.clock() + 12
+				speak(actor, "ALL ABOARD")
+				draggedBy, dragUntil = actor, os.clock() + 4
+			end
+		end
+	end
 end
 
 -- The circle that shows where your cast will land.
@@ -1457,6 +2355,7 @@ myLine:GetAttributeChangedSignal("State"):Connect(function()
 	elseif state == "reeling" then
 		Action:FireServer("hold", down) -- in case you let go before the server answered
 	elseif state == "landed" then
+		landedAt = os.clock()
 		play("victory.wav")
 	elseif state == "idle" and result ~= "" then
 		resultText = if result == "snapped" then "SNAP! Let go when it pulls" else "Too slow! It ate your sandwich"
@@ -1490,8 +2389,15 @@ local function moveCamera(dt: number, state: any, root: BasePart)
 		focus = if actor then actor.place else myLine:GetAttribute("Lure") :: Vector3
 		back = Vector3.new(0, 14, 40)
 	elseif state == "landed" then
+		local catch = myCatch()
 		focus = root.Position + Vector3.new(0, 1, -4)
-		back = Vector3.new(0, 12, 28)
+		back = if catch and catch.huge then Vector3.new(0, 18, 44) else Vector3.new(0, 12, 28)
+	elseif watching and os.clock() < watchUntil then
+		local actor = actors[watching.Name]
+		if actor then
+			focus = actor.place + Vector3.new(0, 3, 0)
+			back = if Catches.List[actor.kind].huge then Vector3.new(0, 14, -34) else Vector3.new(0, 9, -22)
+		end
 	end
 
 	if focus then
@@ -1515,6 +2421,9 @@ local function moveCamera(dt: number, state: any, root: BasePart)
 	for _, scale in scales do
 		scale.Scale = size
 	end
+	for _, scale in Menu.scales do
+		scale.Scale = size
+	end
 end
 
 local function drawScreen(state: any)
@@ -1523,8 +2432,15 @@ local function drawScreen(state: any)
 	local catch = myCatch()
 	if charging then
 		text, label = "Aim with left and right", "LET GO TO CAST"
+	elseif state == "idle" and helping then
+		text, label = "PULL TOGETHER!", "HELPING..."
+	elseif state == "idle" and friendInNeed() then
+		text, label = "Your friend caught something HUGE!", "HOLD TO HELP (" .. buttonName() .. ")"
 	elseif state == "idle" then
 		text = if os.clock() < resultUntil then resultText else ""
+		if watching and os.clock() < watchUntil then
+			text = "It lives in your reef now"
+		end
 		label = "HOLD TO CAST (" .. buttonName() .. ")"
 	elseif state == "flying" or state == "waiting" then
 		label = "Waiting for a bite..."
@@ -1540,9 +2456,13 @@ local function drawScreen(state: any)
 			text, color, label = if catch and catch.huge then HUGE_LINES[hugeLine] else "LET GO!", RED, "LET GO!"
 		end
 	end
+	local helpers = (myLine:GetAttribute("Helpers") or 0) :: number
+	if state == "reeling" and helpers > 0 and text == "" then
+		text = `{helpers} friend{if helpers > 1 then "s" else ""} pulling with you!`
+	end
 	message.Text = text
 	message.TextColor3 = color
-	button.Visible = state ~= "landed"
+	button.Visible = state ~= "landed" and not Menu.isOpen()
 	button.Text = label
 	button.BackgroundColor3 = if label == "LET GO!" then RED elseif down then Color3.fromRGB(200, 165, 30) else YELLOW
 
@@ -1555,9 +2475,20 @@ local function drawScreen(state: any)
 		progressFill.Size = UDim2.fromScale((myLine:GetAttribute("Progress") or 0) :: number, 1)
 		progressLabel.Text = if catch then "REELING IN: " .. string.upper(catch.name) else ""
 	end
-	card.Visible = state == "landed"
+	card.Visible = state == "landed" and not Menu.isOpen()
+	local keepKey, sellKey = "", ""
+	local input = buttonName()
+	if input == "RT" then
+		keepKey, sellKey = " (X)", " (B)"
+	elseif input ~= "here" then
+		keepKey, sellKey = " (K)", " (L)"
+	end
+	Menu.showChoice(if state == "landed" then catch else nil, keepKey, sellKey)
 	if state == "landed" and catch then
-		card.Text = `YOU CAUGHT:\n{string.upper(catch.name)}\n{catch.rarity}  -  catch #{player:GetAttribute("Caught") or 1}`
+		local found = (player:GetAttribute("Found") or 0) :: number
+		card.Text = if found >= #Catches.Order and myLine:GetAttribute("New")
+			then `{string.upper(catch.name)}!!!\nTHAT'S ALL {#Catches.Order}.\nYOU ARE THE APEX FISH`
+			else `YOU CAUGHT:\n{string.upper(catch.name)}\n{catch.rarity}{if myLine:GetAttribute("New") then `  -  NEW! {found}/{#Catches.Order}` else ""}`
 		card.BorderColor3 = Catches.Rarities[catch.rarity].color
 	end
 end
@@ -1574,7 +2505,7 @@ RunService:BindToRenderStep("Fishing", Enum.RenderPriority.Camera.Value + 1, fun
 	local state: any = myLine:GetAttribute("State")
 
 	-- Stand still while aiming, so left and right slide the marker instead.
-	humanoid.WalkSpeed = if charging then 0 elseif state == "reeling" then 8 else 18
+	humanoid.WalkSpeed = if charging or Menu.isOpen() then 0 elseif state == "reeling" then 8 else 18
 	humanoid.JumpHeight = if charging then 0 else 12
 	if charging then
 		local limit = Config.HalfWidth - 5
@@ -1597,21 +2528,208 @@ RunService:BindToRenderStep("Fishing", Enum.RenderPriority.Camera.Value + 1, fun
 		end
 	end
 
+	getBothered(root, state)
+
+	table.clear(movedParts)
+	table.clear(movedFrames)
 	for _, info in lineFolder:GetChildren() do
 		drawLine(info, dt)
 	end
 	for _, actor in actors do
 		drawActor(actor, dt)
 	end
+	workspace:BulkMoveTo(movedParts, movedFrames, Enum.BulkMoveMode.FireCFrameChanged)
 	moveCamera(dt, state, root)
 	drawScreen(state)
 end)
 ]]></string>
-        </Properties>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="21">
+          <Properties>
+            <string name="Name">Menu</string>
+            <string name="Source"><![CDATA[-- The goal, your coins, the keep/sell choice, and the "My Catches" inventory.
+local GuiService = game:GetService("GuiService")
+local Players = game:GetService("Players")
+local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+local Catches = require(Shared:WaitForChild("Catches"))
+local Config = require(Shared:WaitForChild("Config"))
+local Action = game:GetService("ReplicatedStorage"):WaitForChild("Action") :: RemoteEvent
+local player = Players.LocalPlayer
+
+local INK = Color3.fromRGB(27, 42, 53)
+local WHITE = Color3.fromRGB(242, 243, 243)
+local GREEN = Color3.fromRGB(75, 151, 75)
+local BLUE = Color3.fromRGB(13, 105, 172)
+local GREY = Color3.fromRGB(120, 130, 140)
+local YELLOW = Color3.fromRGB(245, 205, 48)
+
+local Menu = { scales = {} :: { UIScale } }
+
+local function number(name: string): number
+	return (player:GetAttribute(name) or 0) :: number
+end
+
+-- What to do next, so there's always a reason to cast again.
+local function nextStep(): string
+	local found = number("Found")
+	if found >= #Catches.Order then
+		return "You caught EVERYTHING. The land fears you."
+	elseif found == 0 then
+		return "Cast at the beach and catch something!"
+	elseif number("Rod") < 2 then
+		if number("Coins") >= Config.RodPrice then
+			return "You can afford the BIG ROD! Open My Catches"
+		end
+		return `Sell catches: {number("Coins")}/{Config.RodPrice} coins for the Big Rod`
+	elseif not player:GetAttribute("FoundBus") then
+		return "There's a school bus at the back of the beach..."
+	elseif not player:GetAttribute("FoundHouse") then
+		return "Final boss: the ENTIRE HOUSE at the back of the beach"
+	end
+	return `Only {#Catches.Order - found} left to find!`
+end
+
+function Menu.create(gui: ScreenGui, box: (string, Instance, UDim2, UDim2, Color3) -> any)
+	local function shrink(item: Instance)
+		local scale = Instance.new("UIScale")
+		scale.Parent = item
+		table.insert(Menu.scales, scale)
+	end
+	local function corner(item: any, x: number)
+		item.AnchorPoint = Vector2.new(x, 0)
+		shrink(item)
+	end
+
+	-- Goal, top left
+	local goal = box("TextLabel", gui, UDim2.fromOffset(330, 84), UDim2.new(0, 10, 0, 10), INK)
+	corner(goal, 0)
+	goal.TextSize = 18
+	goal.TextWrapped = true
+	goal.BackgroundTransparency = 0.15
+
+	-- Inventory button, top right
+	local open = box("TextButton", gui, UDim2.fromOffset(190, 50), UDim2.new(1, -10, 0, 10), BLUE)
+	corner(open, 1)
+	open.TextSize = 22
+
+	-- Keep or sell, shown after a catch
+	local choice = box("Frame", gui, UDim2.fromOffset(460, 60), UDim2.new(0.5, 0, 0, 260), INK)
+	choice.BackgroundTransparency = 1
+	choice.BorderSizePixel = 0
+	shrink(choice)
+	local keep = box("TextButton", choice, UDim2.fromOffset(222, 56), UDim2.fromOffset(111, 0), GREEN)
+	local sell = box("TextButton", choice, UDim2.fromOffset(222, 56), UDim2.fromOffset(349, 0), YELLOW)
+	sell.TextColor3 = INK
+	keep.TextSize, sell.TextSize = 20, 20
+	keep.Activated:Connect(function()
+		Action:FireServer("keep")
+	end)
+	sell.Activated:Connect(function()
+		Action:FireServer("sell")
+	end)
+
+	-- The inventory itself
+	local panel = box("Frame", gui, UDim2.fromOffset(700, 500), UDim2.fromScale(0.5, 0.5), INK)
+	panel.AnchorPoint = Vector2.new(0.5, 0.5)
+	panel.Active = true
+	panel.Visible = false
+	panel.ZIndex = 10
+	shrink(panel)
+	local title = box("TextLabel", panel, UDim2.fromOffset(560, 40), UDim2.new(0.5, -40, 0, 8), INK)
+	title.BorderSizePixel = 0
+	local close = box("TextButton", panel, UDim2.fromOffset(44, 40), UDim2.new(1, -32, 0, 8), Color3.fromRGB(196, 40, 28))
+	close.Text = "X"
+	local rod = box("TextButton", panel, UDim2.fromOffset(676, 46), UDim2.new(0.5, 0, 0, 56), GREEN)
+	rod.TextSize = 20
+	rod.Activated:Connect(function()
+		Action:FireServer("buyRod")
+	end)
+
+	local cells: { [string]: { name: any, sell: any } } = {}
+	for i, kind in Catches.Order do
+		local column, row = (i - 1) % 5, (i - 1) // 5
+		local cell = box("TextLabel", panel, UDim2.fromOffset(128, 116), UDim2.fromOffset(76 + column * 137, 114 + row * 126), WHITE)
+		cell.TextSize = 17
+		cell.TextWrapped = true
+		cell.TextYAlignment = Enum.TextYAlignment.Top
+		cell.TextColor3 = INK
+		cell.BorderColor3 = Catches.Rarities[Catches.List[kind].rarity].color
+		local button = box("TextButton", cell, UDim2.fromOffset(116, 32), UDim2.new(0.5, 0, 1, -38), YELLOW)
+		button.TextSize = 17
+		button.TextColor3 = INK
+		button.Activated:Connect(function()
+			Action:FireServer("sellKept", kind)
+		end)
+		cells[kind] = { name = cell, sell = button }
+	end
+
+	function Menu.isOpen(): boolean
+		return panel.Visible
+	end
+
+	function Menu.toggle()
+		panel.Visible = not panel.Visible
+		-- Gives controllers something to start from.
+		GuiService.SelectedObject = if panel.Visible and Menu.gamepad then close else nil
+	end
+	open.Activated:Connect(Menu.toggle)
+	close.Activated:Connect(Menu.toggle)
+
+	function Menu.refresh()
+		local found, coins = number("Found"), number("Coins")
+		goal.Text = `GOAL: CATCH ALL {#Catches.Order}   ({found}/{#Catches.Order})\nCoins: {coins}\n{nextStep()}`
+		open.Text = `My Catches ({number("Kept")})`
+		title.TextSize = 22
+		title.Text = if player:GetAttribute("Saving") == false then "Saving is off until this game is published" else `Found {found}/{#Catches.Order}    Reef {number("Kept")}/{Config.ReefMax}    Coins {coins}`
+		if number("Rod") >= 2 then
+			rod.Text, rod.BackgroundColor3 = "BIG ROD: yours! Reaches the back of the beach", GREY
+		else
+			rod.Text = `BUY THE BIG ROD for {Config.RodPrice} coins: casts further, snaps less`
+			rod.BackgroundColor3 = if coins >= Config.RodPrice then GREEN else GREY
+		end
+		for kind, cell in cells do
+			local catch, kept = Catches.List[kind], number("Kept" .. kind)
+			local known = player:GetAttribute("Found" .. kind) == true
+			cell.name.Text = if known then `{catch.name}\n{catch.rarity}\n{if kept > 0 then "In reef: " .. kept else "Not in reef"}`
+				else `???\n{catch.rarity}`
+			cell.name.BackgroundColor3 = if known then WHITE else GREY
+			cell.sell.Visible = kept > 0
+			cell.sell.Text = `Sell 1 (+{catch.value})`
+		end
+	end
+
+	-- catch: what's being decided on, or nil to hide the buttons. keys: button hints.
+	function Menu.showChoice(catch: Catches.Catch?, keepKey: string, sellKey: string)
+		choice.Visible = catch ~= nil and not panel.Visible
+		if catch then
+			local full = number("Kept") >= Config.ReefMax
+			keep.Text = if full then "REEF IS FULL" else `KEEP IT{keepKey}`
+			keep.BackgroundColor3 = if full then GREY else GREEN
+			sell.Text = `SELL +{catch.value}{sellKey}`
+		end
+	end
+
+	player.AttributeChanged:Connect(Menu.refresh)
+	Menu.refresh()
+end
+
+Menu.gamepad = false
+Menu.isOpen = function(): boolean
+	return false
+end
+Menu.toggle = function() end
+Menu.refresh = function() end
+Menu.showChoice = function(_catch: Catches.Catch?, _keepKey: string, _sellKey: string) end
+
+return Menu
+]]></string>
+          </Properties>
+        </Item>
       </Item>
     </Item>
   </Item>
-  <Item class="Workspace" referent="17">
+  <Item class="Workspace" referent="22">
     <Properties>
       <string name="Name">Workspace</string>
       <bool name="NeedsPivotMigration">false</bool>

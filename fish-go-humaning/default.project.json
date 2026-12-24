@@ -16,7 +16,7 @@
         "CharacterJumpHeight": 12,
         "LoadCharacterAppearance": false
       },
-      "StarterPlayerScripts": { "Client": { "$path": "src/client/Client.client.luau" } }
+      "StarterPlayerScripts": { "Client": { "$path": "src/client" } }
     }
   }
 }

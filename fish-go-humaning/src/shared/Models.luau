@@ -73,6 +73,106 @@ Models.List = {
 		{ size = v(1.3, 3, 1.3), at = v(1.7, 1.5, 3.5), color = WHITE, limb = "RightLeg", joint = v(1.7, 3, 3.5) },
 		{ size = v(0.4, 3, 0.4), at = v(0, 5.8, 4.8), color = INK, limb = "Tail", joint = v(0, 7.2, 4.8) },
 	},
+	Cone = {
+		{ size = v(2.6, 0.4, 2.6), at = v(0, 0.2, 0), color = rgb(255, 110, 30) },
+		{ size = v(1.8, 1.2, 1.8), at = v(0, 1, 0), color = rgb(255, 110, 30) },
+		{ size = v(1.3, 0.8, 1.3), at = v(0, 2, 0), color = WHITE },
+		{ size = v(0.8, 1.1, 0.8), at = v(0, 2.9, 0), color = rgb(255, 110, 30), studs = true },
+	},
+	Seagull = {
+		{ size = v(1.3, 1.3, 2.4), at = v(0, 1.6, 0), color = WHITE, studs = true },
+		{ size = v(1, 1, 1), at = v(0, 2.6, -1.3), color = WHITE, limb = "Head", joint = v(0, 2.1, -1) },
+		{ size = v(0.4, 0.3, 0.9), at = v(0, 2.5, -2.2), color = rgb(255, 150, 30), limb = "Head" },
+		{ size = v(1.05, 0.25, 0.25), at = v(0, 2.8, -1.6), color = INK, limb = "Head" },
+		{ size = v(2.2, 0.25, 1.3), at = v(-1.7, 2, 0), color = rgb(163, 162, 165), limb = "LeftWing", joint = v(-0.6, 2, 0) },
+		{ size = v(2.2, 0.25, 1.3), at = v(1.7, 2, 0), color = rgb(163, 162, 165), limb = "RightWing", joint = v(0.6, 2, 0) },
+		{ size = v(0.2, 1, 0.2), at = v(-0.3, 0.5, 0), color = rgb(255, 150, 30), limb = "LeftLeg", joint = v(-0.3, 1, 0) },
+		{ size = v(0.2, 1, 0.2), at = v(0.3, 0.5, 0), color = rgb(255, 150, 30), limb = "RightLeg", joint = v(0.3, 1, 0) },
+	},
+	Dog = {
+		{ size = v(1.6, 1.6, 3.4), at = v(0, 2.2, 0), color = rgb(170, 110, 60), studs = true },
+		{ size = v(1.7, 1.7, 0.5), at = v(0, 2.2, -1.2), color = rgb(196, 40, 28) },
+		{ size = v(1.5, 1.4, 1.4), at = v(0, 3.6, -2), color = rgb(170, 110, 60), limb = "Head", joint = v(0, 3, -1.5) },
+		{ size = v(0.8, 0.6, 0.8), at = v(0, 3.3, -3), color = rgb(215, 160, 100), limb = "Head" },
+		{ size = v(0.4, 0.3, 0.2), at = v(0, 3.6, -3.45), color = INK, limb = "Head" },
+		{ size = v(0.3, 1.1, 0.8), at = v(-0.9, 3.6, -1.9), color = rgb(105, 64, 40), limb = "Head" },
+		{ size = v(0.3, 1.1, 0.8), at = v(0.9, 3.6, -1.9), color = rgb(105, 64, 40), limb = "Head" },
+		{ size = v(0.5, 1.4, 0.5), at = v(-0.5, 0.7, -1.2), color = rgb(170, 110, 60), limb = "LeftArm", joint = v(-0.5, 1.4, -1.2) },
+		{ size = v(0.5, 1.4, 0.5), at = v(0.5, 0.7, -1.2), color = rgb(170, 110, 60), limb = "RightArm", joint = v(0.5, 1.4, -1.2) },
+		{ size = v(0.5, 1.4, 0.5), at = v(-0.5, 0.7, 1.2), color = rgb(170, 110, 60), limb = "LeftLeg", joint = v(-0.5, 1.4, 1.2) },
+		{ size = v(0.5, 1.4, 0.5), at = v(0.5, 0.7, 1.2), color = rgb(170, 110, 60), limb = "RightLeg", joint = v(0.5, 1.4, 1.2) },
+		{ size = v(0.4, 1.4, 0.4), at = v(0, 3.4, 1.8), color = rgb(105, 64, 40), limb = "Tail", joint = v(0, 2.8, 1.8) },
+	},
+	Lifeguard = person(rgb(196, 40, 28), rgb(196, 40, 28), rgb(204, 142, 105), {
+		{ size = v(0.4, 1.3, 0.1), at = v(0, 3, -0.55), color = WHITE },
+		{ size = v(1.3, 0.4, 0.1), at = v(0, 3, -0.55), color = WHITE },
+		{ size = v(1.4, 0.4, 1.4), at = v(0, 5.3, 0), color = rgb(245, 205, 48), limb = "Head" },
+		{ size = v(3, 0.8, 0.8), at = v(1.5, 2, -0.8), color = rgb(255, 110, 30), limb = "RightArm" },
+	}),
+	Grandma = person(rgb(170, 110, 200), rgb(120, 80, 150), rgb(234, 184, 146), {
+		{ size = v(1.5, 0.7, 1.5), at = v(0, 5.4, 0.1), color = rgb(225, 225, 230), limb = "Head" },
+		{ size = v(0.8, 0.8, 0.8), at = v(0, 5.9, 0.5), color = rgb(225, 225, 230), limb = "Head" },
+		{ size = v(1.25, 0.15, 0.15), at = v(0, 4.75, -0.7), color = INK, limb = "Head" },
+		{ size = v(2.4, 1.2, 1.4), at = v(0, 1.8, 0), color = rgb(170, 110, 200) },
+		{ size = v(1.2, 1.2, 0.7), at = v(1.6, 1.5, -0.2), color = rgb(196, 40, 28), limb = "RightArm" }, -- handbag
+	}),
+	IceCream = {
+		{ size = v(3, 3, 5), at = v(0, 2.8, 0), color = WHITE, studs = true },
+		{ size = v(3.1, 0.8, 5.1), at = v(0, 2, 0), color = PINK },
+		{ size = v(0.3, 4, 0.3), at = v(0, 6, 0), color = rgb(163, 162, 165) },
+		{ size = v(5, 0.5, 5), at = v(0, 8, 0), color = PINK, studs = true },
+		{ size = v(0.4, 1.6, 1.6), at = v(-1.5, 0.8, 1.4), color = INK },
+		{ size = v(0.4, 1.6, 1.6), at = v(1.5, 0.8, 1.4), color = INK },
+		{ size = v(0.4, 1.6, 1.6), at = v(-1.5, 0.8, -1.4), color = INK },
+		{ size = v(0.4, 1.6, 1.6), at = v(1.5, 0.8, -1.4), color = INK },
+		{ size = v(0.8, 1, 0.8), at = v(0, 4.8, -1.6), color = rgb(215, 160, 90) },
+		{ size = v(1.1, 0.9, 1.1), at = v(0, 5.7, -1.6), color = rgb(255, 200, 220) },
+	},
+	Businessman = person(rgb(60, 65, 75), rgb(45, 48, 56), rgb(234, 184, 146), {
+		{ size = v(0.4, 1.5, 0.1), at = v(0, 3.2, -0.55), color = rgb(196, 40, 28) },
+		{ size = v(1.3, 0.35, 1.3), at = v(0, 5.3, 0), color = rgb(105, 64, 40), limb = "Head" },
+		{ size = v(0.4, 1.1, 1.7), at = v(1.6, 1.5, 0), color = rgb(105, 64, 40), limb = "RightArm" },
+	}),
+	Fisherman = person(rgb(120, 130, 80), rgb(80, 85, 55), rgb(234, 184, 146), {
+		{ size = v(2.2, 0.2, 2.2), at = v(0, 5.3, 0), color = rgb(160, 150, 90), limb = "Head" },
+		{ size = v(1.3, 0.7, 1.3), at = v(0, 5.7, 0), color = rgb(160, 150, 90), limb = "Head" },
+		{ size = v(1.1, 0.8, 0.3), at = v(0, 4.1, -0.7), color = rgb(225, 225, 230), limb = "Head" }, -- beard
+		{ size = v(0.2, 0.2, 5), at = v(1.5, 2.2, -2.5), color = rgb(105, 64, 40), limb = "RightArm" }, -- his own rod
+	}),
+	Potty = {
+		{ size = v(3.6, 7, 3.6), at = v(0, 3.5, 0), color = rgb(0, 143, 156) },
+		{ size = v(4, 0.6, 4), at = v(0, 7.3, 0), color = WHITE, studs = true },
+		{ size = v(2.4, 5.6, 0.2), at = v(0, 3.2, -1.85), color = rgb(110, 200, 210), limb = "Door", joint = v(-1.2, 3.2, -1.85) },
+		{ size = v(0.3, 0.6, 0.2), at = v(0.8, 3.2, -2), color = INK, limb = "Door" },
+		{ size = v(1.2, 0.5, 0.1), at = v(0, 5, -2), color = WHITE, limb = "Door" },
+	},
+	Bus = {
+		{ size = v(6, 5.5, 16), at = v(0, 4.5, 0), color = rgb(255, 176, 0), studs = true },
+		{ size = v(5.6, 3, 3), at = v(0, 3.2, -9.4), color = rgb(255, 176, 0) },
+		{ size = v(6.1, 1.8, 13), at = v(0, 5.6, 0.6), color = rgb(150, 210, 240) },
+		{ size = v(6.15, 0.4, 16.05), at = v(0, 3.8, 0), color = INK },
+		{ size = v(5, 2, 0.2), at = v(0, 5.8, -8.05), color = rgb(150, 210, 240) },
+		{ size = v(1, 1, 0.3), at = v(-1.8, 3.2, -10.95), color = WHITE },
+		{ size = v(1, 1, 0.3), at = v(1.8, 3.2, -10.95), color = WHITE },
+		{ size = v(0.8, 2.4, 2.4), at = v(-2.9, 1.2, -5), color = INK },
+		{ size = v(0.8, 2.4, 2.4), at = v(2.9, 1.2, -5), color = INK },
+		{ size = v(0.8, 2.4, 2.4), at = v(-2.9, 1.2, 5), color = INK },
+		{ size = v(0.8, 2.4, 2.4), at = v(2.9, 1.2, 5), color = INK },
+		{ size = v(0.2, 1.8, 1.8), at = v(-3.6, 4, -4), color = rgb(196, 40, 28), limb = "Stop", joint = v(-3.1, 4, -3) },
+	},
+	House = {
+		{ size = v(13, 8, 11), at = v(0, 4, 0), color = rgb(234, 205, 160) },
+		{ size = v(14.5, 1.6, 12.5), at = v(0, 8.8, 0), color = rgb(196, 40, 28) },
+		{ size = v(10.5, 1.6, 12.5), at = v(0, 10.4, 0), color = rgb(196, 40, 28) },
+		{ size = v(6.5, 1.6, 12.5), at = v(0, 12, 0), color = rgb(196, 40, 28), studs = true },
+		{ size = v(1.6, 4, 1.6), at = v(4, 12.5, 2), color = rgb(150, 80, 60) },
+		{ size = v(2.4, 4.6, 0.2), at = v(0, 2.3, -5.6), color = rgb(105, 64, 40), limb = "Door", joint = v(-1.2, 2.3, -5.6) },
+		{ size = v(0.3, 0.3, 0.3), at = v(0.8, 2.3, -5.8), color = rgb(245, 205, 48), limb = "Door" },
+		{ size = v(2.4, 2.4, 0.2), at = v(-4, 5, -5.6), color = rgb(150, 210, 240) },
+		{ size = v(2.4, 2.4, 0.2), at = v(4, 5, -5.6), color = rgb(150, 210, 240) },
+		{ size = v(1, 1, 0.1), at = v(-4, 5, -5.75), color = INK }, -- the windows look back
+		{ size = v(1, 1, 0.1), at = v(4, 5, -5.75), color = INK },
+	},
 	Sandwich = {
 		{ size = v(3, 0.8, 3), at = v(0, 0.4, 0), color = rgb(215, 160, 90) },
 		{ size = v(3.4, 0.3, 3.4), at = v(0, 0.95, 0), color = rgb(75, 180, 75) },
@@ -158,15 +258,25 @@ function Models.build(kind: string): Built
 end
 
 -- Puts every part in place. swing says how far each limb is bent.
-function Models.pose(built: Built, root: CFrame, swing: (string) -> CFrame)
+-- Pass parts and frames to collect the moves for workspace:BulkMoveTo, which is much
+-- faster than moving parts one at a time.
+function Models.pose(built: Built, root: CFrame, swing: (string) -> CFrame, parts: { BasePart }?, frames: { CFrame }?)
+	local function put(p: BasePart, frame: CFrame)
+		if parts and frames then
+			table.insert(parts, p)
+			table.insert(frames, frame)
+		else
+			p.CFrame = frame
+		end
+	end
 	for _, p in built.loose do
-		p.CFrame = root * built.offsets[p]
+		put(p, root * built.offsets[p])
 	end
 	for name, limb in built.limbs do
 		local joint = CFrame.new(limb.joint)
 		local bent = root * joint * swing(name) * joint:Inverse()
 		for _, p in limb.parts do
-			p.CFrame = bent * built.offsets[p]
+			put(p, bent * built.offsets[p])
 		end
 	end
 end

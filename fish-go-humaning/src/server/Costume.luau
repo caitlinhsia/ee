@@ -1,7 +1,9 @@
 -- Turns a normal character into a fish with human legs.
 local Models = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").Models)
 
-return function(character: Model)
+local Costume = {}
+
+function Costume.wear(character: Model)
 	local root = character:WaitForChild("HumanoidRootPart") :: BasePart
 	local humanoid = character:WaitForChild("Humanoid") :: Humanoid
 
@@ -54,3 +56,30 @@ return function(character: Model)
 	end
 	character.DescendantAdded:Connect(dress)
 end
+
+-- For catching everything.
+function Costume.crown(character: Model)
+	local root = character:FindFirstChild("HumanoidRootPart")
+	local fish = character:FindFirstChild("Fish")
+	if not fish or not root or not root:IsA("BasePart") or fish:FindFirstChild("Crown") then
+		return
+	end
+	local body = (fish :: Model).PrimaryPart :: BasePart
+	for i = -1, 1 do
+		local p = Instance.new("Part")
+		p.Name = "Crown"
+		p.Size = Vector3.new(0.7, if i == 0 then 1.8 else 1.3, 1.6)
+		p.Color = Color3.fromRGB(255, 200, 0)
+		p.Material = Enum.Material.Neon
+		p.CanCollide = false
+		p.Massless = true
+		p.CFrame = body.CFrame * CFrame.new(i * 0.75, 2.4, -1.4)
+		local weld = Instance.new("WeldConstraint")
+		weld.Part0 = root
+		weld.Part1 = p
+		weld.Parent = p
+		p.Parent = fish
+	end
+end
+
+return Costume

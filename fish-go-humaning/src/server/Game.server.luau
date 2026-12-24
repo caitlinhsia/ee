@@ -1,5 +1,5 @@
--- Runs the fishing. The server decides what bites, how the reel goes and what you
--- caught. Clients only ever say "cast here", "hook" and "holding / not holding".
+-- Runs the game. The server decides what bites, how the reel goes, what you caught,
+-- and every coin. Clients only ever ask ("cast here", "hook", "sell this").
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -9,16 +9,18 @@ local Config = require(Shared.Config)
 local Catches = require(Shared.Catches)
 local Motion = require(Shared.Motion)
 local Reel = require(Shared.Reel)
-local World = require(script.Parent.World)
 local Costume = require(script.Parent.Costume)
+local Critters = require(script.Parent.Critters)
+local Data = require(script.Parent.Data)
+local Reefs = require(script.Parent.Reefs)
+local World = require(script.Parent.World)
 local Action = ReplicatedStorage:WaitForChild("Action") :: RemoteEvent
 
+type Critter = Critters.Critter
+local now = Critters.now
 local random = Random.new()
 local function roll(): number
 	return random:NextNumber()
-end
-local function now(): number
-	return workspace:GetServerTimeNow()
 end
 
 local preyFolder = Instance.new("Folder")
@@ -28,49 +30,54 @@ local lineFolder = Instance.new("Folder")
 lineFolder.Name = "Lines"
 lineFolder.Parent = workspace
 
----------------------------------------------------------------- things on the beach
+---------------------------------------------------------------- players' stuff
 
--- Prey have no parts on the server, only attributes. Each client draws its own.
-type Prey = {
-	info: Configuration,
-	kind: string,
-	catch: Catches.Catch,
-	from: Vector3,
-	goal: Vector3,
-	speed: number,
-	departed: number,
-	restUntil: number,
-	hunter: Player?, -- whoever is currently catching it
-}
-local prey: { [Prey]: boolean } = {}
-local nextId = 0
+local profiles: { [Player]: Data.Profile } = {}
 
-local function beachSpot(): Vector3
+local function total(counts: { [string]: any }): number
+	local sum = 0
+	for _, value in counts do
+		sum += if type(value) == "number" then value else 1
+	end
+	return sum
+end
+
+-- Copies a profile onto the player as attributes, which the client's screen reads.
+local function publish(player: Player)
+	local profile = profiles[player]
+	if not profile then
+		return
+	end
+	player:SetAttribute("Coins", profile.coins)
+	player:SetAttribute("Rod", profile.rod)
+	player:SetAttribute("Found", total(profile.caught))
+	player:SetAttribute("Kept", total(profile.reef))
+	player:SetAttribute("Saving", profile.canSave)
+	for _, kind in Catches.Order do
+		player:SetAttribute("Found" .. kind, profile.caught[kind] == true)
+		player:SetAttribute("Kept" .. kind, profile.reef[kind] or 0)
+	end
+	if total(profile.caught) == #Catches.Order and player.Character then
+		Costume.crown(player.Character)
+	end
+end
+
+---------------------------------------------------------------- the beach
+
+local prey: { [Critter]: boolean } = {}
+
+local function beachSpot(catch: Catches.Catch): Vector3
 	return Vector3.new(
 		random:NextNumber(-Config.HalfWidth + 15, Config.HalfWidth - 15),
 		Config.BeachY,
-		-random:NextNumber(12, Config.MaxCast)
+		-random:NextNumber(catch.near, catch.far)
 	)
 end
 
-local function preyPosition(p: Prey): Vector3
-	return Motion.walk(p.from, p.goal, p.speed, now() - p.departed)
-end
-
-local function sendTo(p: Prey, goal: Vector3, speed: number)
-	p.from = preyPosition(p)
-	p.goal = goal
-	p.speed = speed
-	p.departed = now()
-	p.info:SetAttribute("From", p.from)
-	p.info:SetAttribute("Goal", goal)
-	p.info:SetAttribute("Speed", speed)
-	p.info:SetAttribute("Departed", p.departed)
-end
-
 local function pickKind(): string
-	local huge = 0
+	local huge, here = 0, {}
 	for p in prey do
+		here[p.kind] = true
 		if p.catch.huge then
 			huge += 1
 		end
@@ -80,15 +87,22 @@ local function pickKind(): string
 	for _, catch in Catches.List do
 		sharing[catch.rarity] = (sharing[catch.rarity] or 0) + 1
 	end
-	local options, total = {}, 0
+	local options, sum = {}, 0
 	for kind, catch in Catches.List do
-		if not catch.huge or huge < Config.MaxHuge then
+		if not catch.huge or (huge < Config.MaxHuge and not here[kind]) then
 			local chance = Catches.Rarities[catch.rarity].chance / sharing[catch.rarity]
-			total += chance
+			-- Things somebody still needs turn up more, so the last few aren't a slog.
+			for _, profile in profiles do
+				if not profile.caught[kind] and not here[kind] then
+					chance *= 3
+					break
+				end
+			end
+			sum += chance
 			table.insert(options, { kind = kind, chance = chance })
 		end
 	end
-	local pick = roll() * total
+	local pick = roll() * sum
 	for _, option in options do
 		pick -= option.chance
 		if pick <= 0 then
@@ -99,48 +113,35 @@ local function pickKind(): string
 end
 
 local function addPrey(kind: string)
-	nextId += 1
-	local spot = beachSpot()
-	local info = Instance.new("Configuration")
-	info.Name = tostring(nextId)
-	local p: Prey = {
-		info = info, kind = kind, catch = Catches.List[kind],
-		from = spot, goal = spot, speed = 0, departed = now(), restUntil = now() + roll() * 3, hunter = nil,
-	}
-	prey[p] = true
-	info:SetAttribute("Kind", kind)
-	info:SetAttribute("State", "roam")
-	sendTo(p, spot, 0)
-	info.Parent = preyFolder
+	prey[Critters.new(preyFolder, kind, beachSpot(Catches.List[kind]), "roam")] = true
 end
 
-local function removePrey(p: Prey)
+local function removePrey(p: Critter)
 	prey[p] = nil
 	p.info:Destroy()
 end
 
-local function release(p: Prey)
+local function release(p: Critter)
 	p.hunter = nil
 	p.info:SetAttribute("State", "roam")
-	-- Run away from the water, offended.
-	local here = preyPosition(p)
-	sendTo(p, Vector3.new(here.X, Config.BeachY, math.max(here.Z - 30, -Config.MaxCast)), 16)
-	p.restUntil = now() + 3
+	-- Run home, offended.
+	local here = Critters.position(p)
+	local inland = math.clamp(-here.Z + 30, p.catch.near, p.catch.far)
+	Critters.send(p, Vector3.new(here.X, Config.BeachY, -inland), 16)
+	p.restUntil = now() + 4
 end
 
 local function wander()
 	local time = now()
 	for p in prey do
 		if not p.hunter and time > p.restUntil then
-			local spot = beachSpot()
 			if p.catch.speed > 0 then
-				local here = preyPosition(p)
+				local here, spot = Critters.position(p), beachSpot(p.catch)
 				local offset = spot - here
 				if offset.Magnitude > 25 then
 					spot = here + offset.Unit * 25
 				end
-				sendTo(p, spot, p.catch.speed)
-				p.restUntil = time + (spot - here).Magnitude / p.catch.speed + 1 + roll() * 3
+				p.restUntil = time + Critters.send(p, spot, p.catch.speed) + 1 + roll() * 3
 			else
 				p.restUntil = math.huge
 			end
@@ -155,11 +156,11 @@ type Line = {
 	state: string, -- idle, flying, waiting, lured, bite, reeling, landed
 	since: number,
 	lure: Vector3,
-	prey: Prey?,
+	prey: Critter?,
 	nibble: number,
 	holding: boolean,
 	reel: Reel.State?,
-	start: Vector3,
+	helping: Player?, -- whose huge catch this player is helping with
 }
 local lines: { [Player]: Line } = {}
 
@@ -193,37 +194,65 @@ local function reset(line: Line, result: string)
 	setState(line, "idle")
 end
 
-local function nearestPrey(spot: Vector3, radius: number): Prey?
-	local best: Prey?, bestDistance = nil, radius
+-- The player has a catch in front of them: keep it or sell it.
+local function decide(player: Player, line: Line, keep: boolean)
+	local p, profile = line.prey, profiles[player]
+	if line.state ~= "landed" or not p or not profile then
+		return
+	end
+	if keep and total(profile.reef) >= Config.ReefMax then
+		keep = false
+	end
+	if keep then
+		profile.reef[p.kind] = (profile.reef[p.kind] or 0) + 1
+		Reefs.add(player, p.kind)
+	else
+		profile.coins += p.catch.value
+	end
+	removePrey(p)
+	line.prey = nil
+	reset(line, "")
+	publish(player)
+end
+
+local function nearestPrey(spot: Vector3, radius: number, reach: number): Critter?
+	local best: Critter?, bestDistance = nil, radius
 	for p in prey do
-		local distance = (preyPosition(p) - spot).Magnitude
-		if not p.hunter and distance <= bestDistance then
+		local at = Critters.position(p)
+		local distance = (at - spot).Magnitude
+		if not p.hunter and distance <= bestDistance and -at.Z <= reach + 4 then
 			best, bestDistance = p, distance
 		end
 	end
 	return best
 end
 
-local function lureIn(player: Player, line: Line, p: Prey)
-	p.hunter = player
-	line.prey = p
-	line.nibble = random:NextNumber(Config.NibbleMin, Config.NibbleMax)
-	p.info:SetAttribute("State", "lured")
-	sendTo(p, line.lure, Config.LureSpeed)
-	line.info:SetAttribute("Prey", p.info.Name)
-	setState(line, "lured")
+local function helpersOf(player: Player, root: BasePart): { Player }
+	local helpers = {}
+	for friend, line in lines do
+		if line.helping == player then
+			local friendRoot = rootOf(friend)
+			if friendRoot and line.state == "idle" and (friendRoot.Position - root.Position).Magnitude <= Config.HelpRange then
+				table.insert(helpers, friend)
+			else
+				line.helping = nil
+			end
+		end
+	end
+	return helpers
 end
 
 local function updateLine(player: Player, line: Line, dt: number)
 	if line.state == "idle" then
 		return
 	end
-	local root = rootOf(player)
-	if not root then
-		if line.state == "landed" and line.prey then
-			removePrey(line.prey)
-			line.prey = nil
+	local profile, root = profiles[player], rootOf(player)
+	if line.state == "landed" then
+		if now() - line.since > Config.ResultTime then
+			decide(player, line, true)
 		end
+		return
+	elseif not root then
 		reset(line, "")
 		return
 	end
@@ -235,13 +264,19 @@ local function updateLine(player: Player, line: Line, dt: number)
 			setState(line, "waiting")
 		end
 	elseif line.state == "waiting" then
-		local found = nearestPrey(line.lure, if elapsed > Config.BoredTime then math.huge else Config.LureRadius)
+		local radius = if elapsed > Config.BoredTime then math.huge else Config.LureRadius
+		local found = nearestPrey(line.lure, radius, Config.MaxCast[profile.rod])
 		if found then
-			lureIn(player, line, found)
+			found.hunter = player
+			line.prey = found
+			line.nibble = random:NextNumber(Config.NibbleMin, Config.NibbleMax)
+			found.info:SetAttribute("State", "lured")
+			line.nibble += Critters.send(found, line.lure, Config.LureSpeed)
+			line.info:SetAttribute("Prey", found.info.Name)
+			setState(line, "lured")
 		end
 	elseif line.state == "lured" and p then
-		local walkTime = (p.goal - p.from).Magnitude / p.speed
-		if elapsed >= walkTime + line.nibble then
+		if elapsed >= line.nibble then
 			p.info:SetAttribute("State", "bite")
 			setState(line, "bite")
 		end
@@ -251,28 +286,30 @@ local function updateLine(player: Player, line: Line, dt: number)
 		end
 	elseif line.state == "reeling" and p and line.reel then
 		local reel = line.reel
-		local outcome = Reel.step(reel, dt, line.holding, p.catch.weight, p.catch.fight, roll)
+		local helpers = if p.catch.huge then helpersOf(player, root) else {}
+		local grip = Config.RodGrip[profile.rod] * math.max(1 - 0.25 * #helpers, 0.4)
+		local outcome = Reel.step(reel, dt, line.holding, p.catch.weight, p.catch.fight, roll, grip, 1 + 0.5 * #helpers)
 		line.info:SetAttribute("Progress", reel.progress)
 		line.info:SetAttribute("Tension", reel.tension)
 		line.info:SetAttribute("Phase", reel.phase)
+		line.info:SetAttribute("Helpers", #helpers)
 		if outcome == "snapped" then
 			-- It scrambles back up from wherever it got to.
-			local spot = Motion.reelPath(line.start, root.Position, reel.progress)
-			p.from = Vector3.new(spot.X, Config.BeachY, math.min(spot.Z, -2))
-			p.goal = p.from
+			local spot = Motion.reelPath(line.lure, root.Position, reel.progress)
+			Critters.place(p, Vector3.new(spot.X, Config.BeachY, math.min(spot.Z, -2)))
 			reset(line, "snapped")
 		elseif outcome == "caught" then
 			p.info:SetAttribute("State", "landed")
-			local count = ((player:GetAttribute("Caught") or 0) :: number) + 1
-			player:SetAttribute("Caught", count)
+			line.info:SetAttribute("New", not profile.caught[p.kind])
+			profile.caught[p.kind] = true
+			for _, friend in helpers do
+				profiles[friend].coins += math.floor(p.catch.value * Config.HelpShare)
+				lines[friend].helping = nil
+				publish(friend)
+			end
 			setState(line, "landed")
+			publish(player)
 		end
-	elseif line.state == "landed" and elapsed > Config.ResultTime then
-		if p then
-			removePrey(p)
-			line.prey = nil
-		end
-		reset(line, "")
 	end
 end
 
@@ -282,52 +319,118 @@ local function isNumber(value: unknown): boolean
 	return type(value) == "number" and value == value and math.abs(value) < 1e4
 end
 
-Action.OnServerEvent:Connect(function(player: Player, action: unknown, a: unknown, b: unknown)
-	local line = lines[player]
+local actions: { [string]: (Player, Line, Data.Profile, unknown, unknown) -> () } = {}
+
+function actions.cast(player, line, profile, a, b)
 	local root = rootOf(player)
-	if not line or not root then
+	if not root or line.state ~= "idle" or not isNumber(a) or not isNumber(b) then
 		return
 	end
-	if action == "cast" then
-		if line.state ~= "idle" or not isNumber(a) or not isNumber(b) then
-			return
+	local x = math.clamp(a :: number, root.Position.X - Config.SteerRange - 5, root.Position.X + Config.SteerRange + 5)
+	x = math.clamp(x, -Config.HalfWidth + 5, Config.HalfWidth - 5)
+	local distance = math.clamp(b :: number, Config.MinCast, Config.MaxCast[profile.rod])
+	line.helping = nil
+	line.lure = Vector3.new(x, Config.BeachY, -distance)
+	line.info:SetAttribute("Lure", line.lure)
+	line.info:SetAttribute("Result", "")
+	setState(line, "flying")
+end
+
+function actions.hook(_, line)
+	local p = line.prey
+	if line.state ~= "bite" or not p then
+		return
+	end
+	line.holding = true
+	line.reel = Reel.new(p.catch.fight, roll)
+	line.info:SetAttribute("Progress", 0)
+	line.info:SetAttribute("Tension", 0.1)
+	line.info:SetAttribute("Phase", "calm")
+	line.info:SetAttribute("Helpers", 0)
+	p.info:SetAttribute("State", "hooked")
+	setState(line, "reeling")
+end
+
+function actions.hold(_, line, _, on)
+	line.holding = on == true
+end
+
+-- userId: whose huge catch to help with, or nil to let go.
+function actions.help(player, line, _, userId)
+	line.helping = nil
+	if type(userId) == "number" and line.state == "idle" then
+		for friend, theirs in lines do
+			if friend ~= player and friend.UserId == userId and theirs.state == "reeling" then
+				line.helping = friend
+			end
 		end
-		local x = math.clamp(a :: number, root.Position.X - Config.SteerRange - 5, root.Position.X + Config.SteerRange + 5)
-		x = math.clamp(x, -Config.HalfWidth + 5, Config.HalfWidth - 5)
-		local distance = math.clamp(b :: number, Config.MinCast, Config.MaxCast)
-		line.lure = Vector3.new(x, Config.BeachY, -distance)
-		line.info:SetAttribute("Lure", line.lure)
-		line.info:SetAttribute("Result", "")
-		setState(line, "flying")
-	elseif action == "hook" then
-		local p = line.prey
-		if line.state ~= "bite" or not p then
-			return
-		end
-		line.start = line.lure
-		line.holding = true
-		line.reel = Reel.new(p.catch.fight, roll)
-		line.info:SetAttribute("Progress", 0)
-		line.info:SetAttribute("Tension", 0.1)
-		line.info:SetAttribute("Phase", "calm")
-		p.info:SetAttribute("State", "hooked")
-		setState(line, "reeling")
-	elseif action == "hold" then
-		line.holding = a == true
+	end
+end
+
+function actions.keep(player, line)
+	decide(player, line, true)
+end
+
+function actions.sell(player, line)
+	decide(player, line, false)
+end
+
+function actions.sellKept(player, _, profile, kind)
+	local catch = if type(kind) == "string" then Catches.List[kind] else nil
+	if not catch or (profile.reef[kind :: string] or 0) < 1 then
+		return
+	end
+	local left = profile.reef[kind :: string] - 1
+	profile.reef[kind :: string] = if left > 0 then left else nil
+	profile.coins += catch.value
+	Reefs.remove(player, kind :: string)
+	publish(player)
+end
+
+function actions.buyRod(player, _, profile)
+	if profile.rod == 1 and profile.coins >= Config.RodPrice then
+		profile.coins -= Config.RodPrice
+		profile.rod = 2
+		publish(player)
+	end
+end
+
+Action.OnServerEvent:Connect(function(player: Player, action: unknown, a: unknown, b: unknown)
+	local line, profile = lines[player], profiles[player]
+	local handler = if type(action) == "string" then actions[action] else nil
+	if line and profile and handler then
+		handler(player, line, profile, a, b)
 	end
 end)
 
----------------------------------------------------------------- start
+---------------------------------------------------------------- joining and leaving
 
-World.build()
-for _ = 1, Config.PreyCount do
-	addPrey(pickKind())
+local joined: { [Player]: boolean } = {}
+local savesLeft = 0
+
+local function dress(player: Player, character: Model)
+	Costume.wear(character)
+	task.wait() -- let Roblox finish its own spawn placement first
+	local spot = Reefs.spawnPoint(player)
+	if spot then
+		character:PivotTo(CFrame.new(spot))
+	end
+	publish(player)
 end
 
 local function addPlayer(player: Player)
-	if lines[player] then
+	if joined[player] then
 		return
 	end
+	joined[player] = true
+	local profile = Data.load(player.UserId)
+	if not joined[player] then
+		return -- left while loading
+	end
+	profiles[player] = profile
+	Reefs.open(player, profile.reef)
+	publish(player)
+
 	local info = Instance.new("Configuration")
 	info.Name = tostring(player.UserId)
 	info:SetAttribute("State", "idle")
@@ -337,31 +440,65 @@ local function addPlayer(player: Player)
 	info.Parent = lineFolder
 	lines[player] = {
 		info = info, state = "idle", since = now(), lure = Vector3.zero, prey = nil,
-		nibble = 0, holding = false, reel = nil, start = Vector3.zero,
+		nibble = 0, holding = false, reel = nil, helping = nil,
 	}
-	player.CharacterAdded:Connect(Costume)
+	player.CharacterAdded:Connect(function(character)
+		dress(player, character)
+	end)
 	if player.Character then
-		task.spawn(Costume, player.Character)
+		task.spawn(dress, player, player.Character)
 	end
 end
 
-Players.PlayerAdded:Connect(addPlayer)
-for _, player in Players:GetPlayers() do
-	addPlayer(player)
-end
-Players.PlayerRemoving:Connect(function(player)
-	local line = lines[player]
+local function removePlayer(player: Player)
+	joined[player] = nil
+	local line, profile = lines[player], profiles[player]
 	if line then
+		decide(player, line, true) -- don't lose a catch you hadn't chosen for yet
 		if line.prey then
 			release(line.prey)
 		end
 		line.info:Destroy()
 		lines[player] = nil
 	end
+	Reefs.close(player)
+	if profile then
+		profiles[player] = nil
+		savesLeft += 1
+		Data.save(player.UserId, profile)
+		savesLeft -= 1
+	end
+end
+
+World.build()
+Reefs.build(preyFolder)
+Players.PlayerAdded:Connect(addPlayer)
+for _, player in Players:GetPlayers() do
+	task.spawn(addPlayer, player)
+end
+Players.PlayerRemoving:Connect(removePlayer)
+
+-- When the server shuts down (including pressing Stop in Studio), finish saving first.
+game:BindToClose(function()
+	for player in table.clone(profiles) do
+		task.spawn(removePlayer, player)
+	end
+	local started = os.clock()
+	while savesLeft > 0 and os.clock() - started < 20 do
+		task.wait(0.1)
+	end
 end)
 
+---------------------------------------------------------------- every frame
+
+for _ = 1, Config.PreyCount do
+	addPrey(pickKind())
+end
+
+local nextSave = os.clock() + 60
 RunService.Heartbeat:Connect(function(dt)
 	wander()
+	Reefs.update()
 	for player, line in lines do
 		updateLine(player, line, math.min(dt, 0.1))
 	end
@@ -371,5 +508,11 @@ RunService.Heartbeat:Connect(function(dt)
 	end
 	if count < Config.PreyCount then
 		addPrey(pickKind())
+	end
+	if os.clock() > nextSave then
+		nextSave = os.clock() + 60
+		for player, profile in profiles do
+			task.spawn(Data.save, player.UserId, profile)
+		end
 	end
 end)

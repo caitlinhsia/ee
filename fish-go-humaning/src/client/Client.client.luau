@@ -12,6 +12,7 @@ local Config = require(Shared:WaitForChild("Config"))
 local Catches = require(Shared:WaitForChild("Catches"))
 local Models = require(Shared:WaitForChild("Models"))
 local Motion = require(Shared:WaitForChild("Motion"))
+local Menu = require(script.Parent:WaitForChild("Menu"))
 local Action = ReplicatedStorage:WaitForChild("Action") :: RemoteEvent
 
 local player = Players.LocalPlayer
@@ -49,6 +50,7 @@ end
 local gui = Instance.new("ScreenGui")
 gui.Name = "Fishing"
 gui.ResetOnSpawn = false
+gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 gui.Parent = player:WaitForChild("PlayerGui")
 
 local function box(class: string, parent: Instance, size: UDim2, position: UDim2, color: Color3): any
@@ -69,13 +71,13 @@ local function box(class: string, parent: Instance, size: UDim2, position: UDim2
 	return item
 end
 
-local message = box("TextLabel", gui, UDim2.fromOffset(700, 60), UDim2.new(0.5, 0, 0, 50), INK)
+local message = box("TextLabel", gui, UDim2.fromOffset(700, 60), UDim2.new(0.5, 0, 0, 105), INK)
 message.BackgroundTransparency = 1
 message.BorderSizePixel = 0
 message.TextStrokeTransparency = 0
 message.TextSize = 44
 
-local panel = box("Frame", gui, UDim2.fromOffset(440, 84), UDim2.new(0.5, 0, 0, 120), INK)
+local panel = box("Frame", gui, UDim2.fromOffset(440, 84), UDim2.new(0.5, 0, 0, 170), INK)
 local function bar(y: number, name: string): (Frame, TextLabel)
 	local back = box("Frame", panel, UDim2.fromOffset(420, 30), UDim2.new(0.5, 0, 0, y), Color3.fromRGB(60, 75, 90))
 	back.BorderSizePixel = 0
@@ -94,7 +96,7 @@ local tensionFill, tensionLabel = bar(8, "LINE")
 local progressFill, progressLabel = bar(46, "DISTANCE")
 progressFill.BackgroundColor3 = Color3.fromRGB(13, 105, 172)
 
-local card = box("TextLabel", gui, UDim2.fromOffset(460, 130), UDim2.new(0.5, 0, 0, 90), WHITE)
+local card = box("TextLabel", gui, UDim2.fromOffset(460, 130), UDim2.new(0.5, 0, 0, 115), WHITE)
 card.TextColor3 = INK
 card.TextSize = 32
 card.Visible = false
@@ -119,6 +121,7 @@ end
 
 -- Shrink everything together on small screens.
 local scales: { UIScale } = {}
+Menu.create(gui, box)
 for _, item in { message, panel, card, button } do
 	local scale = Instance.new("UIScale")
 	scale.Parent = item
@@ -133,23 +136,53 @@ local chargeStart = 0
 local aimX = 0
 local castSentAt = 0
 
+local function maxCast(): number
+	return Config.MaxCast[(player:GetAttribute("Rod") or 1) :: number]
+end
+
+-- A nearby friend who's fighting something huge.
+local function friendInNeed(): number?
+	local root = rootOf(player)
+	for _, info in lineFolder:GetChildren() do
+		if root and info ~= myLine and info:GetAttribute("State") == "reeling" then
+			local friend = Players:GetPlayerByUserId(tonumber(info.Name) or 0)
+			local theirRoot = friend and rootOf(friend)
+			local critter = preyFolder:FindFirstChild(tostring(info:GetAttribute("Prey")))
+			local catch = critter and Catches.List[critter:GetAttribute("Kind") :: string]
+			if theirRoot and catch and catch.huge
+				and (theirRoot.Position - root.Position).Magnitude < Config.HelpRange - 2 then
+				return tonumber(info.Name)
+			end
+		end
+	end
+	return nil
+end
+
+local helping: number? = nil
+local watching: Instance?, watchUntil = nil, 0 -- a new arrival in your reef
+
 local function charge(): number -- slides out and back, 0 to 1 to 0
 	local t = (os.clock() - chargeStart) / Config.ChargeTime
 	return 1 - math.abs((t % 2) - 1)
 end
 
 local function aimSpot(): Vector3
-	return Vector3.new(aimX, Config.BeachY, -(Config.MinCast + charge() * (Config.MaxCast - Config.MinCast)))
+	return Vector3.new(aimX, Config.BeachY, -(Config.MinCast + charge() * (maxCast() - Config.MinCast)))
 end
 
 local function press()
-	if down then
+	if down or Menu.isOpen() then
 		return
 	end
 	down = true
+	watching = nil
 	local state = myLine:GetAttribute("State")
 	local root = rootOf(player)
-	if state == "idle" and root and os.clock() - castSentAt > 0.5 then
+	local friend = if state == "idle" then friendInNeed() else nil
+	if friend then
+		helping = friend
+		Action:FireServer("help", friend)
+	elseif state == "idle" and root and os.clock() - castSentAt > 0.5 then
 		charging = true
 		chargeStart = os.clock()
 		aimX = root.Position.X
@@ -166,7 +199,10 @@ local function letGo()
 		return
 	end
 	down = false
-	if charging then
+	if helping then
+		helping = nil
+		Action:FireServer("help", nil)
+	elseif charging then
 		charging = false
 		castSentAt = os.clock()
 		local spot = aimSpot()
@@ -176,6 +212,33 @@ local function letGo()
 		Action:FireServer("hold", false)
 	end
 end
+
+-- Keep or sell. The short wait stops a leftover reeling press from choosing for you.
+local landedAt = 0
+local function choose(action: string)
+	if myLine:GetAttribute("State") == "landed" and os.clock() - landedAt > 0.6 and not Menu.isOpen() then
+		Action:FireServer(action)
+	end
+end
+ContextActionService:BindAction("Keep", function(_, state)
+	if state == Enum.UserInputState.Begin then
+		choose("keep")
+	end
+	return Enum.ContextActionResult.Pass
+end, false, Enum.KeyCode.K, Enum.KeyCode.ButtonX)
+ContextActionService:BindAction("Sell", function(_, state)
+	if state == Enum.UserInputState.Begin then
+		choose("sell")
+	end
+	return Enum.ContextActionResult.Pass
+end, false, Enum.KeyCode.L, Enum.KeyCode.ButtonB)
+ContextActionService:BindAction("Catches", function(_, state)
+	if state == Enum.UserInputState.Begin then
+		Menu.gamepad = string.find(UserInputService:GetLastInputType().Name, "Gamepad") ~= nil
+		Menu.toggle()
+	end
+	return Enum.ContextActionResult.Pass
+end, false, Enum.KeyCode.C, Enum.KeyCode.ButtonY)
 
 local holdingInput: InputObject? = nil
 ContextActionService:BindAction("Fish", function(_, state, input)
@@ -214,6 +277,9 @@ type Actor = {
 	yaw: number,
 	seed: number,
 	ragdolled: boolean,
+	posed: boolean,
+	nextChat: number,
+	touched: number, -- when it last bonked, launched or grabbed you
 }
 local actors: { [string]: Actor } = {}
 
@@ -233,8 +299,9 @@ local function addActor(info: Instance)
 
 	local billboard = Instance.new("BillboardGui")
 	billboard.Size = UDim2.fromOffset(280, 40)
-	billboard.StudsOffsetWorldSpace = Vector3.new(0, if catch.huge then 9 else 5, 0)
+	billboard.StudsOffsetWorldSpace = Vector3.new(0, if catch.huge then 10 else 5, 0)
 	billboard.AlwaysOnTop = true
+	billboard.MaxDistance = 150
 	billboard.Adornee = built.body
 	billboard.Parent = built.model
 	local bubble = box("TextLabel", billboard, UDim2.fromScale(1, 1), UDim2.fromScale(0.5, 0), WHITE)
@@ -244,9 +311,15 @@ local function addActor(info: Instance)
 	local actor: Actor = {
 		info = info, kind = kind, built = built, bubble = bubble, sayUntil = 0,
 		place = info:GetAttribute("From") :: Vector3, yaw = math.random() * 6,
-		seed = math.random() * 10, ragdolled = false,
+		seed = math.random() * 10, ragdolled = false, posed = false,
+		nextChat = os.clock() + math.random() * 15, touched = 0,
 	}
 	actors[info.Name] = actor
+	-- Show off something you just kept. (Not when your whole reef loads in.)
+	if info:GetAttribute("Owner") == player.UserId and myLine:GetAttribute("State") == "landed" then
+		watching, watchUntil = info, os.clock() + 3
+		speak(actor, catch.says.reef)
+	end
 	info:GetAttributeChangedSignal("State"):Connect(function()
 		local state = info:GetAttribute("State")
 		if state == "lured" then
@@ -257,11 +330,13 @@ local function addActor(info: Instance)
 			speak(actor, catch.says.land)
 			actor.ragdolled = true
 			-- Stand it up clear of the sea floor first so nothing starts stuck in the ground.
-			local lift = Vector3.new(0, if catch.huge then 5 else 2, 0)
-			Models.pose(built, CFrame.new(actor.place + lift), function()
+			-- Huge things land further off, so a house doesn't drop on your head.
+			local lift = if catch.huge then Vector3.new(0, 5, -9) else Vector3.new(0, 2, 0)
+			local spot = actor.place + lift
+			Models.pose(built, CFrame.new(spot.X, spot.Y, math.max(spot.Z, 11)), function()
 				return CFrame.identity
 			end)
-			Models.ragdoll(built, Vector3.new(math.random(-8, 8), 22, 14))
+			Models.ragdoll(built, if catch.huge then Vector3.new(0, 15, 2) else Vector3.new(math.random(-8, 8), 22, 14))
 			play("splat.wav", if catch.huge then 0.6 else 1)
 		end
 	end)
@@ -314,6 +389,9 @@ lineFolder.ChildRemoved:Connect(function(info)
 	end
 end)
 
+-- Every move this frame, done in one go at the end.
+local movedParts: { BasePart }, movedFrames: { CFrame } = {}, {}
+
 local AWAY = CFrame.new(0, -200, 0)
 local function still(): CFrame
 	return CFrame.identity
@@ -332,7 +410,7 @@ local function drawLine(info: Instance, dt: number)
 	if not root or state == "idle" or state == "landed" then
 		tackle.progress = 0
 		tackle.upper.CFrame, tackle.lower.CFrame = AWAY, AWAY
-		Models.pose(tackle.sandwich, AWAY, still)
+		Models.pose(tackle.sandwich, AWAY, still, movedParts, movedFrames)
 		return
 	end
 
@@ -366,7 +444,7 @@ local function drawLine(info: Instance, dt: number)
 		tackle.upper.CFrame = AWAY
 	end
 	local spin = if state == "flying" then CFrame.Angles(os.clock() * 9, os.clock() * 5, 0) else CFrame.identity
-	Models.pose(tackle.sandwich, if state == "reeling" then AWAY else CFrame.new(hook) * spin, still)
+	Models.pose(tackle.sandwich, if state == "reeling" then AWAY else CFrame.new(hook) * spin, still, movedParts, movedFrames)
 
 	-- Whatever's on the hook goes where the hook goes.
 	local caught = actors[tostring(info:GetAttribute("Prey"))]
@@ -384,6 +462,20 @@ local function drawActor(actor: Actor, dt: number)
 	local state = info:GetAttribute("State")
 	local clock = os.clock() + actor.seed
 	local catch = Catches.List[actor.kind]
+	local inReef = state == "reef"
+	local behavior = if inReef then catch.behavior else ""
+	if inReef then
+		local distance = (workspace.CurrentCamera.CFrame.Position - actor.place).Magnitude
+		if distance > 220 and actor.posed then
+			return -- too far away to see
+		end
+		if os.clock() > actor.nextChat then
+			actor.nextChat = os.clock() + 10 + math.random() * 20
+			if distance < 90 then
+				speak(actor, catch.says.reef)
+			end
+		end
+	end
 	local root: CFrame
 	local swing: (string) -> CFrame
 
@@ -404,25 +496,88 @@ local function drawActor(actor: Actor, dt: number)
 		actor.place = place
 		local toGo = goal - place
 		local walking = toGo.Magnitude > 0.1 and speed > 0
-		if walking then
+		if walking and math.abs(toGo.X) + math.abs(toGo.Z) > 0.05 then
 			local yaw = math.atan2(-toGo.X, -toGo.Z)
 			local turn = (yaw - actor.yaw + math.pi) % (2 * math.pi) - math.pi
 			actor.yaw += turn * (1 - math.exp(-10 * dt))
 		end
 		-- Things that can't walk hop instead.
-		local hop = if walking and catch.speed == 0 then math.abs(math.sin(clock * 9)) * 2 else 0
+		local hop = if walking and catch.speed == 0 then math.abs(math.sin(clock * (if behavior == "Stomp" then 5 else 9))) * 2 else 0
 		local munch = if state == "bite" then math.sin(clock * 30) * 0.15 else 0
 		root = CFrame.new(place + Vector3.new(0, hop, 0)) * CFrame.Angles(0, actor.yaw, 0) * CFrame.Angles(munch, 0, 0)
+		if behavior == "Nap" then
+			root = CFrame.new(place + Vector3.new(0, 0.6, 0)) * CFrame.Angles(0, actor.yaw, 0) * CFrame.Angles(math.pi / 2, 0, 0)
+		elseif behavior == "Roll" and walking then
+			root *= CFrame.Angles(0, math.sin(clock * 6) * 0.5, math.sin(clock * 11) * 0.12)
+		elseif behavior == "Escape" and place.Y > 1 then
+			root = CFrame.new(place) -- climbing: face the cliff
+		end
 		local stride = if walking then math.min(speed, 12) else 0
 		swing = function(limb)
 			if limb == "Head" or limb == "Neck" then
 				return CFrame.Angles(if state == "bite" then -0.6 else math.sin(clock * 2) * 0.06, 0, 0)
 			end
+			if limb == "LeftWing" or limb == "RightWing" then
+				local flap = if place.Y > 1 and inReef then math.sin(clock * 16) * 0.8 else math.sin(clock * 2) * 0.05
+				return CFrame.Angles(0, 0, if limb == "LeftWing" then -flap else flap)
+			elseif limb == "Door" or limb == "Stop" then
+				return CFrame.Angles(0, if inReef then math.max(0, math.sin(clock * 1.3)) * 1.4 else 0, 0)
+			elseif limb == "Tail" then
+				return CFrame.Angles(0, math.sin(clock * (if actor.kind == "Dog" then 18 else 2)) * 0.5, 0)
+			elseif behavior == "Bow" and not walking and (limb == "LeftArm" or limb == "RightArm") then
+				return CFrame.Angles(2.2 + math.sin(clock * 3) * 0.7, 0, 0) -- praise the fish
+			elseif behavior == "Panic" and (limb == "LeftArm" or limb == "RightArm") then
+				return CFrame.Angles(3 + math.sin(clock * 20) * 0.4, 0, 0)
+			end
 			local side = if limb == "LeftArm" or limb == "RightLeg" then 1 else -1
 			return CFrame.Angles(side * math.sin(clock * (3 + stride * 0.6)) * stride * 0.07, 0, 0)
 		end
 	end
-	Models.pose(actor.built, root, swing)
+	Models.pose(actor.built, root, swing, movedParts, movedFrames)
+	actor.posed = true
+end
+
+-- Some things in your reef do things to YOU. It's your own fish, so your device moves it.
+local draggedBy: Actor?, dragUntil = nil, 0
+local function getBothered(root: BasePart, state: any)
+	local dragger = draggedBy
+	if dragger and dragger.built.model.Parent and os.clock() < dragUntil then
+		local pull = dragger.place + Vector3.new(0, 4, 0) - root.Position
+		if pull.Magnitude > 7 then
+			root.AssemblyLinearVelocity = pull.Unit * math.min(pull.Magnitude * 3, 45)
+		end
+		return
+	end
+	draggedBy = nil
+	if state ~= "idle" or charging then
+		return -- never while you're busy fishing
+	end
+	for _, actor in actors do
+		if actor.info:GetAttribute("State") == "reef" and os.clock() - actor.touched > 3 then
+			local away = root.Position - actor.place
+			local flat = Vector3.new(away.X, 0, away.Z)
+			local out = if flat.Magnitude > 0.1 then flat.Unit else Vector3.new(0, 0, -1)
+			local behavior = Catches.List[actor.kind].behavior
+			if behavior == "Chase" and away.Magnitude < 5 then
+				actor.touched = os.clock()
+				speak(actor, "BONK")
+				play("swordslash.wav", 0.6)
+				root.AssemblyLinearVelocity = out * 70 + Vector3.new(0, 45, 0)
+			elseif behavior == "Rescue" and away.Magnitude < 5 then
+				actor.touched = os.clock() + 2
+				speak(actor, "I'VE GOT YOU!!")
+				root.AssemblyLinearVelocity = Vector3.new(0, 80, 0)
+			elseif behavior == "Stomp" and flat.Magnitude < 12 and away.Y < 6 then
+				actor.touched = os.clock()
+				play("splat.wav", 0.5)
+				root.AssemblyLinearVelocity = out * 40 + Vector3.new(0, 60, 0)
+			elseif behavior == "Drag" and flat.Magnitude < 10 then
+				actor.touched = os.clock() + 12
+				speak(actor, "ALL ABOARD")
+				draggedBy, dragUntil = actor, os.clock() + 4
+			end
+		end
+	end
 end
 
 -- The circle that shows where your cast will land.
@@ -451,6 +606,7 @@ myLine:GetAttributeChangedSignal("State"):Connect(function()
 	elseif state == "reeling" then
 		Action:FireServer("hold", down) -- in case you let go before the server answered
 	elseif state == "landed" then
+		landedAt = os.clock()
 		play("victory.wav")
 	elseif state == "idle" and result ~= "" then
 		resultText = if result == "snapped" then "SNAP! Let go when it pulls" else "Too slow! It ate your sandwich"
@@ -484,8 +640,15 @@ local function moveCamera(dt: number, state: any, root: BasePart)
 		focus = if actor then actor.place else myLine:GetAttribute("Lure") :: Vector3
 		back = Vector3.new(0, 14, 40)
 	elseif state == "landed" then
+		local catch = myCatch()
 		focus = root.Position + Vector3.new(0, 1, -4)
-		back = Vector3.new(0, 12, 28)
+		back = if catch and catch.huge then Vector3.new(0, 18, 44) else Vector3.new(0, 12, 28)
+	elseif watching and os.clock() < watchUntil then
+		local actor = actors[watching.Name]
+		if actor then
+			focus = actor.place + Vector3.new(0, 3, 0)
+			back = if Catches.List[actor.kind].huge then Vector3.new(0, 14, -34) else Vector3.new(0, 9, -22)
+		end
 	end
 
 	if focus then
@@ -509,6 +672,9 @@ local function moveCamera(dt: number, state: any, root: BasePart)
 	for _, scale in scales do
 		scale.Scale = size
 	end
+	for _, scale in Menu.scales do
+		scale.Scale = size
+	end
 end
 
 local function drawScreen(state: any)
@@ -517,8 +683,15 @@ local function drawScreen(state: any)
 	local catch = myCatch()
 	if charging then
 		text, label = "Aim with left and right", "LET GO TO CAST"
+	elseif state == "idle" and helping then
+		text, label = "PULL TOGETHER!", "HELPING..."
+	elseif state == "idle" and friendInNeed() then
+		text, label = "Your friend caught something HUGE!", "HOLD TO HELP (" .. buttonName() .. ")"
 	elseif state == "idle" then
 		text = if os.clock() < resultUntil then resultText else ""
+		if watching and os.clock() < watchUntil then
+			text = "It lives in your reef now"
+		end
 		label = "HOLD TO CAST (" .. buttonName() .. ")"
 	elseif state == "flying" or state == "waiting" then
 		label = "Waiting for a bite..."
@@ -534,9 +707,13 @@ local function drawScreen(state: any)
 			text, color, label = if catch and catch.huge then HUGE_LINES[hugeLine] else "LET GO!", RED, "LET GO!"
 		end
 	end
+	local helpers = (myLine:GetAttribute("Helpers") or 0) :: number
+	if state == "reeling" and helpers > 0 and text == "" then
+		text = `{helpers} friend{if helpers > 1 then "s" else ""} pulling with you!`
+	end
 	message.Text = text
 	message.TextColor3 = color
-	button.Visible = state ~= "landed"
+	button.Visible = state ~= "landed" and not Menu.isOpen()
 	button.Text = label
 	button.BackgroundColor3 = if label == "LET GO!" then RED elseif down then Color3.fromRGB(200, 165, 30) else YELLOW
 
@@ -549,9 +726,20 @@ local function drawScreen(state: any)
 		progressFill.Size = UDim2.fromScale((myLine:GetAttribute("Progress") or 0) :: number, 1)
 		progressLabel.Text = if catch then "REELING IN: " .. string.upper(catch.name) else ""
 	end
-	card.Visible = state == "landed"
+	card.Visible = state == "landed" and not Menu.isOpen()
+	local keepKey, sellKey = "", ""
+	local input = buttonName()
+	if input == "RT" then
+		keepKey, sellKey = " (X)", " (B)"
+	elseif input ~= "here" then
+		keepKey, sellKey = " (K)", " (L)"
+	end
+	Menu.showChoice(if state == "landed" then catch else nil, keepKey, sellKey)
 	if state == "landed" and catch then
-		card.Text = `YOU CAUGHT:\n{string.upper(catch.name)}\n{catch.rarity}  -  catch #{player:GetAttribute("Caught") or 1}`
+		local found = (player:GetAttribute("Found") or 0) :: number
+		card.Text = if found >= #Catches.Order and myLine:GetAttribute("New")
+			then `{string.upper(catch.name)}!!!\nTHAT'S ALL {#Catches.Order}.\nYOU ARE THE APEX FISH`
+			else `YOU CAUGHT:\n{string.upper(catch.name)}\n{catch.rarity}{if myLine:GetAttribute("New") then `  -  NEW! {found}/{#Catches.Order}` else ""}`
 		card.BorderColor3 = Catches.Rarities[catch.rarity].color
 	end
 end
@@ -568,7 +756,7 @@ RunService:BindToRenderStep("Fishing", Enum.RenderPriority.Camera.Value + 1, fun
 	local state: any = myLine:GetAttribute("State")
 
 	-- Stand still while aiming, so left and right slide the marker instead.
-	humanoid.WalkSpeed = if charging then 0 elseif state == "reeling" then 8 else 18
+	humanoid.WalkSpeed = if charging or Menu.isOpen() then 0 elseif state == "reeling" then 8 else 18
 	humanoid.JumpHeight = if charging then 0 else 12
 	if charging then
 		local limit = Config.HalfWidth - 5
@@ -591,12 +779,17 @@ RunService:BindToRenderStep("Fishing", Enum.RenderPriority.Camera.Value + 1, fun
 		end
 	end
 
+	getBothered(root, state)
+
+	table.clear(movedParts)
+	table.clear(movedFrames)
 	for _, info in lineFolder:GetChildren() do
 		drawLine(info, dt)
 	end
 	for _, actor in actors do
 		drawActor(actor, dt)
 	end
+	workspace:BulkMoveTo(movedParts, movedFrames, Enum.BulkMoveMode.FireCFrameChanged)
 	moveCamera(dt, state, root)
 	drawScreen(state)
 end)

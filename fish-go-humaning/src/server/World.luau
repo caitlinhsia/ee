@@ -53,15 +53,18 @@ function World.build()
 		towel.Orientation = Vector3.new(0, random:NextNumber(0, 360), 0)
 	end
 
-	-- Coral and rocks. No collision, so they never get in the way.
-	for _ = 1, 45 do
-		local height = random:NextNumber(2, 9)
-		local coral = block(Vector3.new(2, height, 2),
-			Vector3.new(random:NextNumber(-115, 115), height / 2, random:NextNumber(30, 115)),
-			Color3.fromHSV(random:NextNumber(), 0.65, 0.95))
-		coral.CanCollide = false
-		local arm = block(Vector3.new(4, 1.4, 1.4), coral.Position + Vector3.new(1.5, height * 0.2, 0), coral.Color)
-		arm.CanCollide = false
+	-- Coral between the reefs. No collision, so it never gets in the way.
+	for i = 0, Config.Plots do
+		for _ = 1, 7 do
+			local height = random:NextNumber(2, 9)
+			local x = (i - Config.Plots / 2) * Config.PlotSpacing + random:NextNumber(-1.5, 1.5)
+			local coral = block(Vector3.new(2, height, 2),
+				Vector3.new(math.clamp(x, -W / 2 + 2, W / 2 - 2), height / 2, random:NextNumber(Config.ReefFront + 2, 114)),
+				Color3.fromHSV(random:NextNumber(), 0.65, 0.95))
+			coral.CanCollide = false
+			local arm = block(Vector3.new(4, 1.4, 1.4), coral.Position + Vector3.new(0, height * 0.2, 0), coral.Color)
+			arm.CanCollide = false
+		end
 	end
 
 	-- Invisible walls and a lid, so nobody gets dragged out of the sea.
@@ -78,7 +81,7 @@ function World.build()
 	local spawnPad = Instance.new("SpawnLocation")
 	spawnPad.Anchored = true
 	spawnPad.Size = Vector3.new(12, 0.4, 12)
-	spawnPad.Position = Vector3.new(0, 0.2, 24)
+	spawnPad.Position = Vector3.new(0, 0.2, 40)
 	spawnPad.Color = Color3.fromRGB(13, 105, 172)
 	spawnPad.TopSurface = Enum.SurfaceType.Smooth
 	spawnPad.Duration = 0

@@ -20,8 +20,9 @@ function Reel.new(fight: number, random: () -> number): State
 	return { progress = 0, tension = 0.1, phase = "calm", left = calmTime(fight, random) }
 end
 
+-- grip: how fast tension builds (lower is better). power: reeling speed. Friends improve both.
 -- Moves the reel on by dt seconds. Returns "caught", "snapped" or nil.
-function Reel.step(state: State, dt: number, holding: boolean, weight: number, fight: number, random: () -> number): string?
+function Reel.step(state: State, dt: number, holding: boolean, weight: number, fight: number, random: () -> number, grip: number?, power: number?): string?
 	state.left -= dt
 	if state.left <= 0 then
 		if state.phase == "calm" then
@@ -35,8 +36,8 @@ function Reel.step(state: State, dt: number, holding: boolean, weight: number, f
 
 	local pulling = state.phase == "pull"
 	if holding then
-		state.tension += dt * (if pulling then 0.5 + 0.9 * fight else 0.18 + 0.1 * fight)
-		state.progress += dt / (2 + 0.7 * weight)
+		state.tension += dt * (if pulling then 0.5 + 0.9 * fight else 0.18 + 0.1 * fight) * (grip or 1)
+		state.progress += dt * (power or 1) / (2 + 0.7 * weight)
 	else
 		state.tension -= dt * (if pulling then 0.25 else 0.7)
 		state.progress -= dt * (if pulling then 0.03 * fight else 0.01)
